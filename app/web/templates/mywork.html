@@ -8,13 +8,18 @@
   <div class="link-row">
     {% if studies %}<a class="button {{ 'secondary' if curator else 'primary' }}" href="#new-study">New study</a>{% endif %}
     {% if curator %}<a class="button primary" href="/curation/vouchers#register-section">Register a voucher</a>{% endif %}
-    <a class="button secondary icon-add" href="/researcher/depositions/new">New deposition</a>
+    {% if researcher %}<a class="button secondary icon-add" href="/researcher/depositions/new">New deposition</a>{% endif %}
   </div>
 </header>
 {% endblock %}
 {% block body %}
 <div class="record-grid">
   <div class="record-main">
+    {% if not researcher %}
+    <section class="card">
+      <p class="muted">Studies and depositions need the researcher role. Ask an administrator if you need it.</p>
+    </section>
+    {% else %}
     <section class="card" aria-labelledby="studies-title">
       <div class="section-head"><h2 id="studies-title">Studies</h2></div>
       {% if studies %}
@@ -74,6 +79,7 @@
         {% else %}{{ empty_state("No depositions yet.", "Once a study has results, a deposition publishes its vouchers and analytical profiles as a citable, versioned dataset.") }}{% endif %}
       {% endif %}
     </section>
+    {% endif %}
   </div>
 
   <aside class="record-side">

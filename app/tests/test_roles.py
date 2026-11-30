@@ -204,6 +204,23 @@ class TestRoles(TestClass):
         with pytest.raises(ValueError, match="At least one active administrator"):
             UserServices.update_user_roles(second.user_id, ["researcher"], users["admin"].user_id)
 
+    def test_my_work_hides_studies_and_drafts_without_the_researcher_role(self):
+        users, headers = self.people()
+        client.post(f"{BASE}/studies", headers=headers["researcher"], json={"title": "Secret study title"})
+        assert client.post("/api/institutions", headers=headers["reviewer"],
+                           json={"code": "EXU", "name": "Example"}).status_code == 201
+        draft = client.post("/api/depositions", headers=headers["researcher"],
+                            json={"institution": "EXU", "title": "Secret draft title"}).json()
+        assert client.put(f"/api/users/{users['researcher'].user_id}/roles", headers=headers["admin"],
+                          json={"roles": ["curator"]}).status_code == 200
+        web = browser()
+        assert sign_in(web, "researcher@example.org").status_code == 303
+        page = web.get("/researcher").text
+        assert "Secret study title" not in page and "Secret draft title" not in page
+        assert "need the researcher role" in page
+        assert web.get("/researcher/depositions/new").status_code == 404
+        assert web.get(f"/researcher/depositions/{draft['id']}").status_code == 404
+
     def test_directories_offer_only_what_the_role_can_save(self):
         self.people()
         pages = {}
@@ -234,7 +251,12 @@ def test_downgrade_gives_superuser_only_to_accounts_with_every_role(tmp_path):
             ("all", "all@example.org", "researcher,curator,reviewer,admin"),
             ("admin", "admin@example.org", "admin"),
             ("curator", "curator@example.org", "curator"),
+            ("senior", "senior@example.org", "reviewer"),
+            ("lab", "lab@example.org", "researcher,curator"),
         ])
     alembic("downgrade", "0020")
     with sqlite3.connect(database) as db:
-        assert dict(db.execute("SELECT user_id, is_superuser FROM users")) == {"all": 1, "admin": 0, "curator": 0}
+        rows = {user_id: (superuser, active) for user_id, superuser, active
+                in db.execute("SELECT user_id, is_superuser, is_active FROM users")}
+    # Only every role makes a superuser; accounts without researcher access are deactivated, not made researchers.
+    assert rows == {"all": (1, 1), "admin": (0, 0), "curator": (0, 0), "senior": (0, 1), "lab": (0, 1)}

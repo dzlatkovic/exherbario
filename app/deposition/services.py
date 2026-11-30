@@ -47,8 +47,8 @@ class DepositionService:
         submits or discards it."""
         query = self.db.query(Deposition).filter_by(id=deposition_id)
         deposition = (lock_for_update(self.db, query) if for_update else query).first()
-        if deposition is None or (deposition.owner_id != actor.user_id
-                                  and (owner_only or not actor.has_role("reviewer"))):
+        if deposition is None or not actor.has_role("researcher") or (
+                deposition.owner_id != actor.user_id and (owner_only or not actor.has_role("reviewer"))):
             raise HTTPException(404, "Deposition not found.")
         return deposition
 

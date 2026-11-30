@@ -55,6 +55,7 @@ def my_work(request: Request, db: Session = Depends(get_db)):
     actor, viewer = _actor(request, db)
     if actor is None:
         return _web().sign_in_redirect(request)
+    researcher = actor.has_role("researcher")  # without it, nothing of the account's studies or drafts is shown
     studies = _service(db).list_studies(actor)
     ids = [study.id for study in studies]
     samples = dict(db.execute(select(LabSample.study_id, func.count()).where(LabSample.study_id.in_(ids))
@@ -64,9 +65,10 @@ def my_work(request: Request, db: Session = Depends(get_db)):
                                .group_by(LabSample.study_id)).all()) if ids else {}
     imports = db.execute(select(SpreadsheetImport, Study.title).join(Study, Study.id == SpreadsheetImport.study_id)
                          .where(SpreadsheetImport.owner_id == actor.user_id, SpreadsheetImport.status == "draft")
-                         .order_by(SpreadsheetImport.created_at.desc()).limit(10)).all()
+                         .order_by(SpreadsheetImport.created_at.desc()).limit(10)).all() if researcher else []
     return _web().render(request, "mywork.html", studies=studies, sample_counts=samples, profile_counts=profiles,
-                         depositions=DepositionService(db).list_for_owner(actor), imports=imports,
+                         depositions=DepositionService(db).list_for_owner(actor) if researcher else [],
+                         imports=imports, researcher=researcher,
                          curator=viewer["curator"], account=actor, orcid_enabled=orcid.enabled())
 
 
@@ -197,6 +199,8 @@ def new_deposition(request: Request, db: Session = Depends(get_db)):
     actor, viewer = _actor(request, db)
     if actor is None:
         return _web().sign_in_redirect(request)
+    if not viewer["researcher"]:
+        return _not_found(request, "Page")
     return _web().render(request, "deposition-edit.html", deposition_id="", curator=viewer["curator"],
                          reviewer=viewer["reviewer"], account=actor)
 

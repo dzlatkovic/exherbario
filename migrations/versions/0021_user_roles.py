@@ -25,5 +25,10 @@ def downgrade():
     # A superuser could do everything, so only accounts that hold every role become one again; any narrower
     # account (an accounts-only administrator, a curator) becomes an ordinary account rather than gaining rights.
     op.execute("UPDATE users SET is_superuser = (roles = 'researcher,curator,reviewer,admin')")
+    # Every other account becomes a researcher in the old schema, which cannot express "no researcher access".
+    # Accounts without the researcher role (curator-only, administrator-only) are deactivated rather than given
+    # it; an administrator reactivates them deliberately. Senior researcher (reviewer) includes researcher.
+    op.execute("UPDATE users SET is_active = FALSE WHERE roles != 'researcher,curator,reviewer,admin' "
+               "AND roles NOT LIKE '%researcher%' AND roles NOT LIKE '%reviewer%'")
     with op.batch_alter_table("users") as batch:
         batch.drop_column("roles")
