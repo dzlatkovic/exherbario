@@ -31,7 +31,7 @@ python -m app.users.bootstrap admin@example.org Firstname Lastname
 python -m uvicorn app.main:app --reload
 ```
 
-The bootstrap command creates the first administrator and prompts for a password. Then open the [web app](http://127.0.0.1:8000/) or the [API docs](http://127.0.0.1:8000/docs); in the API docs, log in with `POST /api/users/login` and paste the `access_token` into **Authorize**. A fresh database starts empty.
+The bootstrap command creates the first account, with every role, and prompts for a password. Then open the [web app](http://127.0.0.1:8000/) or the [API docs](http://127.0.0.1:8000/docs); in the API docs, log in with `POST /api/users/login` and paste the `access_token` into **Authorize**. A fresh database starts empty.
 
 ## Using the web app
 
@@ -43,7 +43,7 @@ Visitors browse released vouchers and published depositions. After signing in, *
 - [Phytochemistry](docs/chemistry.md): samples, preparations, profile import, PubChem compounds and CSV export.
 - [Preparing a results table with an AI assistant](docs/ai-extraction.md): the extraction prompt and the import template.
 - [Scientific depositions](docs/depositions.md): publishing, verifying archives, DOIs, corrections and withdrawal.
-- [Install, back up and upgrade](docs/operations.md): installation, settings, backup and restore, upgrades.
+- [Install, back up and upgrade](docs/operations.md): installation, accounts and roles, settings, backup and restore, upgrades.
 - [External lookups](docs/external-lookups.md): optional GBIF, Crossref, ROR, Index Herbariorum and LOTUS lookups, ORCID iDs, caching and offline use.
 - [Darwin Core Archive](docs/darwin-core.md): publishing released vouchers to GBIF.
 
