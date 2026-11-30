@@ -1,4 +1,4 @@
-"""Create an administrator from the operator's shell."""
+"""Create the first account, with every role, from the operator's shell."""
 
 from argparse import ArgumentParser
 from getpass import getpass

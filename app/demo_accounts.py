@@ -3,7 +3,7 @@
 from app.config import settings
 
 DEMO_ACCOUNTS = (
-    {"email": "curator@demo.exherbario.org", "name": "Demo", "surname": "Curator", "role": "Curator"},
+    {"email": "curator@demo.exherbario.org", "name": "Demo", "surname": "Curator", "role": "All roles: curator, senior researcher, administrator"},
     {"email": "researcher@demo.exherbario.org", "name": "Demo", "surname": "Researcher", "role": "Researcher"},
 )
 

@@ -46,8 +46,9 @@ def get_import_controller(db: Session = Depends(get_db),
 
 
 chemistry_router = APIRouter(prefix="/api/chemistry", tags=["Chemistry"])
-authenticated = JWTBearer()
-administrator = JWTBearer("super_user")
+authenticated = JWTBearer("researcher")
+reviewer = JWTBearer("reviewer")
+curator = JWTBearer("curator")
 
 
 @chemistry_router.get("/studies")
@@ -318,13 +319,13 @@ def download_source(profile_id: str, actor: User = Depends(authenticated),
 
 
 @chemistry_router.put("/studies/{study_id}/visibility")
-def set_study_visibility(study_id: str, data: PublicState, actor: User = Depends(administrator),
+def set_study_visibility(study_id: str, data: PublicState, actor: User = Depends(reviewer),
                          controller: ChemistryController = Depends(get_chemistry_controller)):
     return controller.set_study_visibility(study_id, data, actor)
 
 
 @chemistry_router.put("/profiles/{profile_id}/visibility")
-def set_profile_visibility(profile_id: str, data: PublicState, actor: User = Depends(administrator),
+def set_profile_visibility(profile_id: str, data: PublicState, actor: User = Depends(reviewer),
                            controller: ChemistryController = Depends(get_chemistry_controller)):
     return controller.set_profile_visibility(profile_id, data, actor)
 
@@ -354,7 +355,7 @@ class LiteratureSelection(BaseModel):
 
 
 @chemistry_router.get("/lotus/taxa/{taxon_id}")
-def lookup_literature_compounds(taxon_id: str = Path(max_length=50), _actor: User = Depends(administrator),
+def lookup_literature_compounds(taxon_id: str = Path(max_length=50), _actor: User = Depends(curator),
                                 db: Session = Depends(get_db)):
     """Natural products reported in the literature for a taxon (LOTUS via Wikidata), with their references, for a
     curator to review. Nothing is published until `PUT .../published` with this answer's `review_id`."""
@@ -363,13 +364,13 @@ def lookup_literature_compounds(taxon_id: str = Path(max_length=50), _actor: Use
 
 @chemistry_router.put("/lotus/taxa/{taxon_id}/published")
 def publish_literature_compounds(data: LiteratureSelection, taxon_id: str = Path(max_length=50),
-                                 actor: User = Depends(administrator), db: Session = Depends(get_db)):
+                                 actor: User = Depends(curator), db: Session = Depends(get_db)):
     """Show the reviewed compounds on the taxon's public voucher pages, replacing the previous list."""
     return lotus.publish(db, taxon_id, data.review_id, data.wikidata_ids, actor)
 
 
 @chemistry_router.delete("/lotus/taxa/{taxon_id}/published", status_code=204)
-def withdraw_literature_compounds(taxon_id: str = Path(max_length=50), _actor: User = Depends(administrator),
+def withdraw_literature_compounds(taxon_id: str = Path(max_length=50), _actor: User = Depends(curator),
                                   db: Session = Depends(get_db)):
     lotus.withdraw(db, taxon_id)
 

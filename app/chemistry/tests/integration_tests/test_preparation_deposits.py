@@ -50,12 +50,16 @@ class TestPreparationDeposits(TestClass):
         deleting = client.delete(f"{BASE}/preparations/{preparation}", headers=owner)
         assert deleting.status_code == 409 and "Antimicrobial extract" in deleting.json()["detail"]
 
-        # Nothing is released yet: the preview lists what publishing will release.
+        # Publishing never releases vouchers: a curator releases them first.
+        refused = client.get(f"{path}/draft/preview", headers=curator)
+        assert refused.status_code == 409 and "A curator must release these vouchers" in refused.json()["detail"]
+        release_voucher(curator, voucher)
+        # The study is not released yet: the preview lists what publishing will release.
         preview = client.get(f"{path}/draft/preview", headers=curator)
         assert preview.status_code == 200, preview.text
         releases = preview.json()["releases"]
-        assert ([item["id"] for item in releases["studies"]], [item["id"] for item in releases["vouchers"]],
-                releases["runs"]) == ([study_id], [voucher], [])
+        assert ([item["id"] for item in releases["studies"]], releases["vouchers"], releases["runs"]) == (
+            [study_id], [], [])
         snapshot = preview.json()["snapshot"]
         assert snapshot["schema_version"] == 6 and snapshot["profiles"] == []
         deposited = snapshot["preparations"][0]
@@ -71,7 +75,7 @@ class TestPreparationDeposits(TestClass):
         assert client.post(f"{path}/publish", headers=curator, json=unapproved).status_code == 409
         assert client.post(f"{path}/publish", headers=curator, json=approval).status_code == 200
         assert client.get(f"{study_url}", headers=owner).json()["is_public"] is True
-        assert client.get(f"/api/specimen/{voucher}").status_code == 200  # released with the version
+        assert client.get(f"/api/specimen/{voucher}").status_code == 200  # released by the curator
         # The editor opens a published deposition with what a correction would start from.
         published = client.get(f"{path}/draft", headers=owner).json()
         assert (published["draft"], published["published"]["version"]) == (None, 1)

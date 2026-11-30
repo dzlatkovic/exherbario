@@ -12,7 +12,7 @@ storage_router = APIRouter(prefix="/api/storage", tags=["Storage"])
 
 
 @storage_router.post("/create-new-storage", response_model=StorageSchema,
-                     dependencies=[Depends(JWTBearer("super_user"))])
+                     dependencies=[Depends(JWTBearer("curator"))])
 def create_new_storage(storage: StorageSchemaIn):
     """
     Create a new storage object
@@ -42,7 +42,7 @@ def get_storage_by_id(storage_id: str):
     return StorageController.get_storage_by_id(storage_id)
 
 
-@storage_router.delete("/delete-storage", dependencies=[Depends(JWTBearer("super_user"))])
+@storage_router.delete("/delete-storage", dependencies=[Depends(JWTBearer("curator"))])
 def delete_storage_by_id(storage_id: str):
     """
     Delete a storage object by its ID
@@ -63,7 +63,7 @@ def get_box_content(box: str):
 
 
 @storage_router.put("/update-storage", response_model=StorageSchema,
-                    dependencies=[Depends(JWTBearer("super_user"))])
+                    dependencies=[Depends(JWTBearer("curator"))])
 def update_storage(storage_id: str, storage_data: StorageSchemaUpdate):
     """
     Update an existing storage with the given data.

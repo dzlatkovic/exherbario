@@ -45,7 +45,7 @@ class DepositionService:
     def _deposition(self, deposition_id, actor, *, for_update=False):
         query = self.db.query(Deposition).filter_by(id=deposition_id)
         deposition = (lock_for_update(self.db, query) if for_update else query).first()
-        if deposition is None or (deposition.owner_id != actor.user_id and not actor.is_superuser):
+        if deposition is None or (deposition.owner_id != actor.user_id and not actor.has_role("reviewer")):
             raise HTTPException(404, "Deposition not found.")
         return deposition
 
@@ -342,9 +342,9 @@ class DepositionService:
         self.db.add_all(DepositionFile(deposition_id=deposition.id, version=version.number,
                                        profile_id=profile_id, content=content)
                         for profile_id, content in files.items())
-        # Publishing is the curator's approval of everything the version contains: its private records go public
-        # with it, in the same transaction. Vouchers keep the public locality setting they have.
-        for record in (*releases["studies"], *releases["profiles"], *releases["vouchers"]):
+        # Publishing is the senior researcher's approval of everything the version contains: its private studies and
+        # runs go public with it, in the same transaction. Vouchers were already released by a curator.
+        for record in (*releases["studies"], *releases["profiles"]):
             record.is_public = record.ever_public = True
         self.db.commit()
         return self._version_identity(deposition, version)

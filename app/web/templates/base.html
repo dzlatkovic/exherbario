@@ -36,7 +36,7 @@
 {#- Each entry: address, label, and the other address prefixes that mark it current. -#}
 {%- if viewer -%}
   {%- set navigation = [("/specimens", "Catalog", ["/depositions", "/studies", "/profiles", "/compounds", "/structures"]), ("/researcher", "My work", [])] -%}
-  {%- if viewer.curator -%}{%- set navigation = navigation + [("/curation", "Curation", [])] -%}{%- endif -%}
+  {%- if viewer.staff -%}{%- set navigation = navigation + [("/curation", "Curation", [])] -%}{%- endif -%}
 {%- else -%}
   {%- set navigation = [("/specimens", "Specimens", []),
                         ("/studies", "Chemical data", ["/profiles", "/compounds", "/structures"]),
@@ -70,7 +70,7 @@
           <summary aria-label="Account"><span class="avatar" aria-hidden="true">{{ viewer.name[:1] | upper }}</span><span class="account-name">{{ viewer.name }}</span></summary>
           <div class="menu-panel">
             <p class="menu-heading">{{ viewer.name }}</p>
-            <p class="muted small">{{ viewer.email }} · {{ 'Curator' if viewer.curator else 'Researcher' }}</p>
+            <p class="muted small">{{ viewer.email }} · {{ viewer.role_labels | join(', ') }}</p>
             <a href="/docs">API documentation</a>
             <form method="post" action="/sign-out">
               <input type="hidden" name="csrf_token" value="{{ csrf }}">

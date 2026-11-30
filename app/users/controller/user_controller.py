@@ -10,16 +10,19 @@ from app.users.exceptions import UserInvalidPassword, UserDoesNotExist
 class UserController:
     """This class is responsible for handling user related requests"""
     @staticmethod
-    def create_user(name, surname, email, password):
-        """Create a new classic user
+    def create_user(name, surname, email, password, roles=("researcher",)):
+        """Create a new account with the given roles
         :param name: The name of the new user
         :param surname: The surname of the new user
         :param email: The email of the new user
         :param password: The password of the new user
+        :param roles: The roles to grant
         """
         try:
-            user = UserServices.create_user(name, surname, email, password)
+            user = UserServices.create_user(name, surname, email, password, roles)
             return user
+        except ValueError as error:
+            raise HTTPException(status_code=422, detail=str(error)) from error
         except IntegrityError as error:
             raise HTTPException(status_code=400,
                                 detail=f"User with provided email: "
@@ -29,7 +32,7 @@ class UserController:
 
     @staticmethod
     def create_super_user(name, surname, email, password):
-        """Create a new superuser
+        """Create an account with every role
         :param name: The name of the new superuser
         :param surname: The surname of the new superuser
         :param email: The email of the new superuser
@@ -53,9 +56,8 @@ class UserController:
         """
         try:
             user = UserServices.login_user(email, password)
-            if user.is_superuser:
-                return signJWT(user.user_id, "super_user")
-            return signJWT(user.user_id, "classic_user")
+            # Roles are read from the account on every request, so the token does not carry them.
+            return signJWT(user.user_id, "member")
         except UserDoesNotExist as error:
             raise HTTPException(status_code=error.code, detail=error.message) from error
         except UserInvalidPassword as error:
@@ -105,3 +107,13 @@ class UserController:
             raise HTTPException(status_code=error.code, detail=error.message) from error
         except Exception as error:
             raise HTTPException(status_code=500, detail=str(error)) from error
+
+    @staticmethod
+    def update_user_roles(user_id: str, roles, actor_id: str):
+        """Replace the granted roles of a user."""
+        try:
+            return UserServices.update_user_roles(user_id, roles, actor_id)
+        except UserDoesNotExist as error:
+            raise HTTPException(status_code=error.code, detail=error.message) from error
+        except ValueError as error:
+            raise HTTPException(status_code=422, detail=str(error)) from error

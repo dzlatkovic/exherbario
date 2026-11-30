@@ -11,7 +11,7 @@ def draft_reference(db, field: str, record_ids: set[str], actor=None) -> str | N
     for draft, owner in drafts:
         if record_ids.intersection(draft.get(field, [])):
             title = draft.get("title")
-            if title and (actor is None or actor.is_superuser or actor.user_id == owner):
+            if title and (actor is None or actor.has_role("reviewer") or actor.user_id == owner):
                 return f'the deposition draft “{title}”'
             return "a deposition draft"
     return None

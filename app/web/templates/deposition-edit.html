@@ -4,7 +4,7 @@
 {% block head %}<script type="module" src="/assets/herbar/js/deposition.js"></script>{% endblock %}
 {% block body %}
 <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/researcher">My work</a></nav>
-<header class="record-header" id="deposition" data-deposition="{{ deposition_id }}" data-curator="{{ 'true' if curator else 'false' }}">
+<header class="record-header" id="deposition" data-deposition="{{ deposition_id }}" data-curator="{{ 'true' if curator else 'false' }}" data-reviewer="{{ 'true' if reviewer else 'false' }}">
   <p class="overline">Deposition</p>
   <h1 class="title plain" id="deposition-title">{{ 'Deposition' if deposition_id else 'New deposition' }}</h1>
   <p id="draft-selection" class="record-id" aria-live="polite"></p>
@@ -103,7 +103,7 @@
         <label id="correction-field" hidden>{{ field_label("Reason for this correction") }} <textarea name="correction_reason" rows="2" maxlength="1000"></textarea></label>
         <div class="save-row">
           <button class="primary">Save draft</button>
-          <p class="muted small">Saves privately. Nothing is public until a curator publishes a version.</p>
+          <p class="muted small">Saves privately. Nothing is public until a senior researcher publishes a version.</p>
         </div>
         <p class="feedback" role="status"></p>
       </form>
@@ -118,8 +118,8 @@
       <h2 id="review-title">3. Review and submission</h2>
       <dl class="action-key small">
         <div><dt>Save draft</dt><dd>Private. Change it as often as you like.</dd></div>
-        {% if not curator %}<div><dt>Submit for review</dt><dd>Asks a curator to check and publish it. You can take it back.</dd></div>{% endif %}
-        <div><dt>Publish version</dt><dd>{% if curator %}Public, permanent and citable.{% else %}Done by a curator: public, permanent and citable.{% endif %}
+        {% if not reviewer %}<div><dt>Submit for review</dt><dd>Asks a senior researcher to check and publish it. You can take it back.</dd></div>{% endif %}
+        <div><dt>Publish version</dt><dd>{% if reviewer %}Public, permanent and citable.{% else %}Done by a senior researcher: public, permanent and citable.{% endif %}
           Later changes become a new version.</dd></div>
       </dl>
       <h3>Required to publish</h3>
@@ -129,9 +129,10 @@
         <li><a href="#credits">At least one contributor with a name and role</a></li>
         <li><a href="#deposition-records">At least one run, preparation or voucher</a></li>
       </ul>
-      <p class="notice warning small">Publishing makes public every record in the version, and any study, sample, preparation
-        or voucher it depends on that is still private. The preview lists all of them before anything is released.
-        A record withdrawn from public view must be released again first.</p>
+      <p class="notice warning small">Every voucher in the version must first be released by a curator. Publishing then makes
+        public every record in the version, and any study, sample or preparation it depends on that is still private.
+        The preview lists all of them before anything is released. A record withdrawn from public view must be released
+        again first.</p>
       <p id="inputs-status" class="feedback" role="status"></p>
       <div id="release-inputs"></div>
       <form id="validate" class="stack">
@@ -142,16 +143,16 @@
         <h3 id="preview-title">Public snapshot</h3>
         <div id="preview-summary"></div>
         <details class="disclosure"><summary class="small">Inspect the complete snapshot</summary><pre id="preview-json"></pre></details>
-        <form id="publish" class="stack" {% if not curator %}hidden{% endif %}>
+        <form id="publish" class="stack" {% if not reviewer %}hidden{% endif %}>
           <label class="check"><input name="approved" type="checkbox" required> I reviewed this snapshot for public release.</label>
           <button class="primary">Publish version</button>
           <p class="feedback" role="status"></p>
         </form>
       </section>
       <section id="submission" class="submission" aria-labelledby="submission-title" hidden>
-        <h3 id="submission-title">Curator review</h3>
+        <h3 id="submission-title">Review</h3>
         <p id="submission-text" class="muted small"></p>
-        {% if not curator %}<button type="button" id="submit-review" class="primary">Submit for review</button>{% endif %}
+        {% if not reviewer %}<button type="button" id="submit-review" class="primary">Submit for review</button>{% endif %}
         <button type="button" id="take-back" class="secondary" hidden>Take back</button>
         <p class="feedback" role="status"></p>
       </section>

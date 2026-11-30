@@ -8,7 +8,7 @@ from app.users.services import UserServices, signJWT
 class TestVoucherRegistration(TestClass):
     def test_register_collection_event_and_reuse_its_site(self):
         curator = UserServices.create_super_user("Curator", "Example", "curator@example.org", "password")
-        headers = {"Authorization": "Bearer " + signJWT(curator.user_id, "super_user")["access_token"]}
+        headers = {"Authorization": "Bearer " + signJWT(curator.user_id, "member")["access_token"]}
         register = "/api/specimen/create-new-specimen"
         site = {"country": "Ecuador", "region": "Pichincha", "locality": "River bank",
                 "gps_lat": 0, "gps_long": -78.4, "coordinate_uncertainty_m": 0, "altitude": 2150,
@@ -48,7 +48,7 @@ class TestVoucherRegistration(TestClass):
 
     def test_register_local_and_external_vouchers(self):
         curator = UserServices.create_super_user("Curator", "Example", "curator@example.org", "password")
-        headers = {"Authorization": "Bearer " + signJWT(curator.user_id, "super_user")["access_token"]}
+        headers = {"Authorization": "Bearer " + signJWT(curator.user_id, "member")["access_token"]}
         register = "/api/specimen/create-new-specimen"
         assert client.post(register, json={"holding_type": "local"}).status_code == 403
         local = client.post(register, headers=headers, json={"holding_type": "local"})
@@ -146,7 +146,7 @@ class TestVoucherRegistration(TestClass):
 
     def test_update_clears_optional_fields_only_when_asked(self):
         curator = UserServices.create_super_user("Curator", "Example", "curator@example.org", "password")
-        headers = {"Authorization": "Bearer " + signJWT(curator.user_id, "super_user")["access_token"]}
+        headers = {"Authorization": "Bearer " + signJWT(curator.user_id, "member")["access_token"]}
         register, change = "/api/specimen/create-new-specimen", "/api/specimen/update-specimen"
         site = {"country": "Serbia", "region": "Zlatibor", "locality": "Tornik", "gps_lat": 43.7, "gps_long": 19.7,
                 "coordinate_uncertainty_m": 50, "altitude": 1400, "geodetic_datum": "WGS84"}

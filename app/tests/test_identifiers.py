@@ -76,7 +76,7 @@ def test_voucher_only_deposition_receives_citable_identifiers_and_a_dataset_doi(
     inputs = client.get(f"{path}/draft/inputs", headers=author).json()
     assert inputs["vouchers"][0]["id"] == specimen.specimen_id and not inputs["vouchers"][0]["is_public"]
     pending = client.get(f"{path}/draft/preview", headers=author)
-    assert [item["id"] for item in pending.json()["releases"]["vouchers"]] == [specimen.specimen_id]
+    assert pending.status_code == 409 and "A curator must release these vouchers" in pending.json()["detail"]
     assert client.put(f"/api/specimen/{specimen.specimen_id}/visibility", headers=admin,
                       json={"is_public": True, "public_location": "region"}).status_code == 200
 

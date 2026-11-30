@@ -16,7 +16,8 @@ class UserSchema(BaseModel):
     surname: str
     email: str
     is_active: bool
-    is_superuser: bool
+    roles: list[str]
+    granted: list[str]
     orcid: str | None = None
 
     model_config = ConfigDict(from_attributes=True)
@@ -28,8 +29,16 @@ class UserSchemaIn(BaseModel):
     surname: str
     email: EmailStr
     password: str
+    roles: list[str] = ["researcher"]
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class UserRoles(BaseModel):
+    """The complete list of roles to grant: researcher, curator, reviewer, admin."""
+    roles: list[str]
+
+    model_config = ConfigDict(extra="forbid")
 
 
 class UserSchemaLogin(BaseModel):

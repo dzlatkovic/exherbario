@@ -41,6 +41,9 @@ class TestLighterEntry(TestClass):
                           json={**OIL, "batch_code": "P2"}).status_code == 409  # taken by the other preparation
 
         preview = client.get(f"/api/depositions/{draft['id']}/draft/preview", headers=curator)
+        assert preview.status_code == 409 and "A curator must release these vouchers" in preview.json()["detail"]
+        release_voucher(curator, voucher)
+        preview = client.get(f"/api/depositions/{draft['id']}/draft/preview", headers=curator)
         assert preview.status_code == 200, preview.text
         approval = {key: preview.json()[key] for key in ("draft_revision", "snapshot_sha256", "releases_sha256")}
         assert client.post(f"/api/depositions/{draft['id']}/publish", headers=curator, json=approval).status_code == 200

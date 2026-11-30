@@ -7,7 +7,7 @@ from app.users.controller import JWTBearer
 external_router = APIRouter(prefix="/api/external", tags=["External lookups"])
 
 
-@external_router.get("/providers", dependencies=[Depends(JWTBearer("super_user"))])
+@external_router.get("/providers", dependencies=[Depends(JWTBearer("curator", "reviewer"))])
 def providers():
     """The registries curators can query on this instance, with the attribution their data carries."""
     return provider_status()

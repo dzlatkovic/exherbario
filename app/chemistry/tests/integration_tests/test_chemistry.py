@@ -10,7 +10,7 @@ from app.users.services import UserServices, signJWT
 
 
 def headers_for(user):
-    role = "super_user" if user.is_superuser else "classic_user"
+    role = "member"
     return {"Authorization": "Bearer " + signJWT(user.user_id, role)["access_token"]}
 
 

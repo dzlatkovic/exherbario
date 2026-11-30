@@ -28,7 +28,7 @@ class TestUserRepo(TestClass):
         """
         user = UserServices.create_user("Michael", "Scott", "michael@gmail.com", "password")
         assert user.email == "michael@gmail.com"
-        assert user.is_superuser is False
+        assert user.roles == ("researcher",)
         assert user.is_active is True
 
     def test_create_user_error(self):
@@ -50,7 +50,7 @@ class TestUserRepo(TestClass):
         superuser = UserServices.create_super_user("Michael", "Scott", "michael@gmail.com",
                                                    "password")
         assert superuser.email == "michael@gmail.com"
-        assert superuser.is_superuser is True
+        assert superuser.has_role("admin", "curator", "reviewer")
 
     def test_create_super_user_error(self):
         """
@@ -60,7 +60,7 @@ class TestUserRepo(TestClass):
         """
         superuser = UserServices.create_super_user("Michael", "Scott", "michael@gmail.com",
                                                    "password")
-        assert superuser.is_superuser
+        assert superuser.has_role("admin")
         with pytest.raises(IntegrityError):
             UserServices.create_super_user("Michael", "Scott", "michael@gmail.com",
                                            "password")

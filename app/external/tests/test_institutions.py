@@ -44,9 +44,9 @@ class TestInstitutionLookup(TestClass):
         super().setup_method()
         curator = UserServices.create_super_user("Curator", "Example", "curator@example.org", "password")
         self.curator_id = curator.user_id
-        self.curator = {"Authorization": "Bearer " + signJWT(curator.user_id, "super_user")["access_token"]}
+        self.curator = {"Authorization": "Bearer " + signJWT(curator.user_id, "member")["access_token"]}
         researcher = UserServices.create_user("Lab", "Owner", "lab@example.org", "password")
-        self.researcher = {"Authorization": "Bearer " + signJWT(researcher.user_id, "classic_user")["access_token"]}
+        self.researcher = {"Authorization": "Bearer " + signJWT(researcher.user_id, "member")["access_token"]}
 
     def lookup(self, query):
         return client.get("/api/institutions/lookup", params={"q": query}, headers=self.curator)

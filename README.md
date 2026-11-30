@@ -35,7 +35,7 @@ The bootstrap command creates the first administrator and prompts for a password
 
 ## Using the web app
 
-Visitors browse released vouchers and published depositions. After signing in, **My work** lists your studies, depositions and unfinished imports. Researchers add samples and runs, import results tables and draft depositions, then submit them for review. Curators register and release vouchers, review and publish depositions, and manage directories and accounts under **Curation**.
+Visitors browse released vouchers and published depositions. After signing in, **My work** lists your studies, depositions and unfinished imports. Researchers add samples and runs, import results tables and draft depositions, then submit them for review. Each account has one or more roles: curators register and release vouchers, senior researchers review and publish depositions, and administrators manage accounts under **Curation** (see [roles](docs/operations.md#accounts-and-roles)).
 
 ## Documentation
 

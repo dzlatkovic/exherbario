@@ -17,7 +17,7 @@ field_loc_router = APIRouter(prefix="/api/field-locations", tags=["FieldLoc"])
 
 
 @field_loc_router.post("/create-new-field-loc", response_model=FieldLocSchema,
-                       dependencies=[Depends(JWTBearer("super_user"))])
+                       dependencies=[Depends(JWTBearer("curator"))])
 def create_new_field_loc(field_loc: FieldLocSchemaIn):
     """
     `create_new_field_loc` creates a new field location
@@ -64,7 +64,7 @@ def get_field_loc_by_id(field_loc_id: str):
 
 
 @field_loc_router.delete("/delete-field-loc",
-                         dependencies=[Depends(JWTBearer("super_user"))])
+                         dependencies=[Depends(JWTBearer("curator"))])
 def delete_field_loc_by_id(field_loc_id: str):
     """
     Endpoint for deleting a field location by ID.
@@ -79,7 +79,7 @@ def delete_field_loc_by_id(field_loc_id: str):
 
 @field_loc_router.put("/update-field-loc", response_model=FieldLocSchema)
 def update_field_loc(field_loc_id: str, field_loc_data: FieldLocSchemaUpdate,
-                     actor: User = Depends(JWTBearer("super_user"))):
+                     actor: User = Depends(JWTBearer("curator"))):
     """
     Update an existing field location with the given data
 

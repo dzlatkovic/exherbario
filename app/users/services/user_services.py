@@ -7,6 +7,7 @@ from secrets import token_bytes
 from app.users.repository.user_repository import UserRepository
 from app.db.database import SessionLocal
 from app.users.exceptions import UserInvalidPassword, UserDoesNotExist
+from app.users.models import normalize_roles
 
 
 PASSWORD_ITERATIONS = 600_000
@@ -37,7 +38,7 @@ class UserServices:
     This class provides services for managing user-related functionality.
     """
     @staticmethod
-    def create_user(name: str, surname: str, email, password: str):
+    def create_user(name: str, surname: str, email, password: str, roles=("researcher",)):
         """
         Create a new user with the given name, surname, email, and password
         :param name: The first name of the user
@@ -55,14 +56,14 @@ class UserServices:
             try:
                 user_repository = UserRepository(db)
                 hashed_password = hash_password(password)
-                return user_repository.create_user(name, surname, email, hashed_password)
+                return user_repository.create_user(name, surname, email, hashed_password, roles)
             except Exception as error:
                 raise error
 
     @staticmethod
     def create_super_user(name, surname, email, password):
         """
-        Create a new superuser with the given name, surname, email, and password
+        Create an account with every role (used for the first administrator)
         :param name: The first name of the superuser
         :type name: str
         :param surname: The last name of the superuser
@@ -141,6 +142,28 @@ class UserServices:
                 return user_repository.update_user_is_active(user_id, is_active)
             except Exception as error:
                 raise error
+
+    @staticmethod
+    def update_user_roles(user_id: str, roles, actor_id: str):
+        """Replace a user's granted roles. Refuses to leave the site without an active administrator, and an
+        administrator cannot remove their own administrator role.
+        :raises UserDoesNotExist: no such user
+        :raises ValueError: unknown or empty roles, or the change would lock everyone out of account management
+        """
+        roles = normalize_roles(roles)
+        with SessionLocal() as db:
+            user_repository = UserRepository(db)
+            user = user_repository.get_user_by_id(user_id)
+            if not user:
+                raise UserDoesNotExist(message="User does not exist.", code=404)
+            if "admin" in user.granted and "admin" not in roles:
+                if user_id == actor_id:
+                    raise ValueError("You can't remove your own administrator role. Ask another administrator.")
+                others = [other for other in user_repository.get_all_users()
+                          if other.user_id != user_id and other.is_active and other.has_role("admin")]
+                if not others:
+                    raise ValueError("At least one active administrator must remain.")
+            return user_repository.update_user_roles(user_id, roles)
 
     @staticmethod
     def login_user(email: str, password: str):

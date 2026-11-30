@@ -12,7 +12,7 @@ CSV = b"feature,value,confidence\r\nA,60,annotated\r\nB,40,annotated\r\n"
 
 
 def headers_for(user):
-    role = "super_user" if user.is_superuser else "classic_user"
+    role = "member"
     return {"Authorization": "Bearer " + signJWT(user.user_id, role)["access_token"]}
 
 
@@ -221,8 +221,8 @@ class TestSampleVouchers(TestClass):
         assert inputs.status_code == 200, inputs.text
         assert [(item["id"], item["role"], item["is_public"]) for item in inputs.json()["inputs"][0]["vouchers"]] == [
             (first, "sampled_from_voucher", True), (second, "same_population", False)]
-        pending = client.get(f"{path}/draft/preview", headers=curator).json()["releases"]
-        assert [item["id"] for item in pending["vouchers"]] == [second] and pending["studies"] == []
+        refused = client.get(f"{path}/draft/preview", headers=curator)  # a curator releases vouchers first
+        assert refused.status_code == 409 and "A curator must release these vouchers" in refused.json()["detail"]
         release_voucher(curator, second)
         preview = client.get(f"{path}/draft/preview", headers=curator)
         assert preview.status_code == 200, preview.text

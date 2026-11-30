@@ -8,7 +8,7 @@ users from the database
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
-from app.users.models import User
+from app.users.models import ROLES, User
 
 
 class UserRepository:
@@ -22,16 +22,17 @@ class UserRepository:
         """
         self.db = db
 
-    def create_user(self, name: str, surname: str, email, password: str):
+    def create_user(self, name: str, surname: str, email, password: str, roles=("researcher",)):
         """
         Creates a new user in the database
         :param name: The name of the user
         :param surname: The surname of the user
         :param email: The email of the user
         :param password: The password of the user
+        :param roles: The granted roles
         """
         try:
-            user = User(name, surname, email, password)
+            user = User(name, surname, email, password, roles=roles)
             self.db.add(user)
             self.db.commit()
             self.db.refresh(user)
@@ -41,15 +42,14 @@ class UserRepository:
 
     def create_super_user(self, name: str, surname: str, email, password: str):
         """
-        Creates a new superuser in the database
+        Creates an account with every role (the first administrator)
         :param name: The name of the user
         :param surname: The surname of the use
         :param email: The email of the user
         :param password: The password of the user
         """
         try:
-            user = User(name=name, surname=surname, email=email, password=password,
-                        is_superuser=True)
+            user = User(name=name, surname=surname, email=email, password=password, roles=ROLES)
             self.db.add(user)
             self.db.commit()
             self.db.refresh(user)
@@ -98,6 +98,20 @@ class UserRepository:
             return user
         except Exception as error:
             raise error
+
+    def update_user_roles(self, user_id: str, roles):
+        """
+        Replaces the granted roles of a user
+        :param user_id: The id of the user
+        :param roles: The new roles
+        """
+        user = self.db.query(User).filter(User.user_id == user_id).first()
+        if user is None:
+            return None
+        user.roles = roles
+        self.db.commit()
+        self.db.refresh(user)
+        return user
 
     def read_user_by_email(self, email: str):
         """

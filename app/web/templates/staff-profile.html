@@ -25,7 +25,7 @@
     {% if profile.is_public %}<span class="status-chip released">Released</span><a href="/profiles/{{ profile.id }}">Public page</a>{% else %}<span class="status-chip">Private</span>{% endif %}
     <a href="/api/chemistry/profiles/{{ profile.id }}/source" download="{{ profile.source_name }}">Source file</a>
     {% if profile.import_column %}<span class="muted">From column {{ profile.import_column }} of an imported table</span>{% endif %}
-    {% if curator %}<button type="button" class="text-button" data-put="/api/chemistry/profiles/{{ profile.id }}/visibility"
+    {% if reviewer %}<button type="button" class="text-button" data-put="/api/chemistry/profiles/{{ profile.id }}/visibility"
       data-body='{"is_public": {{ 'false' if profile.is_public else 'true' }}}'
       data-confirm="{{ 'Withdraw this run from public view?' if profile.is_public else 'Release this run? It appears publicly only when its study and all linked vouchers are released.' }}">{{ 'Withdraw run' if profile.is_public else 'Release run' }}</button>{% endif %}
   </p>

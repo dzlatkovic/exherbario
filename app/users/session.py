@@ -24,12 +24,8 @@ def _secure(request: Request) -> bool:
     return request.url.scheme == "https" or settings.PUBLIC_BASE_URL.startswith("https://")
 
 
-def role_of(user) -> str:
-    return "super_user" if user.is_superuser else "classic_user"
-
-
 def start_session(request: Request, response: Response, user) -> str:
-    token = signJWT(user.user_id, role_of(user))["access_token"]
+    token = signJWT(user.user_id, "member")["access_token"]
     csrf = secrets.token_urlsafe(32)
     options = {"max_age": settings.TOKEN_DURATION, "path": "/", "samesite": "lax", "secure": _secure(request)}
     response.set_cookie(SESSION_COOKIE, token, httponly=True, **options)

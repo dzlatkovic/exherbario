@@ -12,8 +12,9 @@ from .services import DepositionService
 
 router = APIRouter(prefix="/api/depositions", tags=["Depositions"])
 institution_router = APIRouter(prefix="/api/institutions", tags=["Depositions"])
-researcher = JWTBearer()
-curator = JWTBearer("super_user")
+researcher = JWTBearer("researcher")
+reviewer = JWTBearer("reviewer")
+registrar = JWTBearer("reviewer", "admin")
 
 
 def get_service(db: Session = Depends(get_db)):
@@ -26,7 +27,7 @@ def list_institutions(service=Depends(get_service)):
 
 
 @institution_router.get("/lookup")
-def lookup_institutions(q: str = Query(..., min_length=2, max_length=200), _actor: User = Depends(curator),
+def lookup_institutions(q: str = Query(..., min_length=2, max_length=200), _actor: User = Depends(registrar),
                         service=Depends(get_service)):
     """Search ROR and Index Herbariorum to fill the registration form. Each result says if it is already
     registered here (`registered_code`); `errors` names a registry that could not be reached. Nothing is saved:
@@ -35,7 +36,7 @@ def lookup_institutions(q: str = Query(..., min_length=2, max_length=200), _acto
 
 
 @institution_router.post("", status_code=201)
-def register_institution(data: RegisterInstitution, actor: User = Depends(curator), service=Depends(get_service)):
+def register_institution(data: RegisterInstitution, actor: User = Depends(registrar), service=Depends(get_service)):
     return service.register_institution(data, actor)
 
 
@@ -58,8 +59,8 @@ def list_public_depositions(q: str = Query("", max_length=200), page: int = Quer
 
 
 @router.get("/review")
-def review_queue(actor: User = Depends(curator), service=Depends(get_service)):
-    """Drafts their owners submitted for curator review, oldest first."""
+def review_queue(actor: User = Depends(reviewer), service=Depends(get_service)):
+    """Drafts their owners submitted for review by a senior researcher, oldest first."""
     return service.list_review()
 
 
@@ -100,25 +101,25 @@ def draft_inputs(deposition_id: str, actor: User = Depends(researcher), service=
 
 
 @router.post("/{deposition_id}/publish")
-def publish_draft(deposition_id: str, data: PublishDraft, actor: User = Depends(curator), service=Depends(get_service)):
+def publish_draft(deposition_id: str, data: PublishDraft, actor: User = Depends(reviewer), service=Depends(get_service)):
     return service.publish(deposition_id, data, actor)
 
 
 @router.put("/{deposition_id}/versions/{number}/article-doi")
 def link_article(deposition_id: str, data: ArticleLink, number: int = Path(ge=1, le=2_147_483_647),
-                 actor: User = Depends(curator), service=Depends(get_service)):
+                 actor: User = Depends(reviewer), service=Depends(get_service)):
     return service.link_article(deposition_id, number, data.doi, actor)
 
 
 @router.put("/{deposition_id}/versions/{number}/doi")
 def register_dataset_doi(deposition_id: str, data: DatasetDOI, number: int = Path(ge=1, le=2_147_483_647),
-                         actor: User = Depends(curator), service=Depends(get_service)):
+                         actor: User = Depends(reviewer), service=Depends(get_service)):
     return service.register_doi(deposition_id, number, data, actor)
 
 
 @router.post("/{deposition_id}/versions/{number}/withdraw")
 def withdraw_version(deposition_id: str, data: WithdrawVersion, number: int = Path(ge=1, le=2_147_483_647),
-                     actor: User = Depends(curator), service=Depends(get_service)):
+                     actor: User = Depends(reviewer), service=Depends(get_service)):
     return service.withdraw(deposition_id, number, data.reason, actor)
 
 

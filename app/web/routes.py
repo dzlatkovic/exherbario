@@ -15,8 +15,9 @@ from app.db import get_db
 from app.deposition.models import Deposition
 from app.deposition.services import DepositionService
 from app.users.exceptions import UserDoesNotExist, UserInvalidPassword
+from app.users.models import ROLE_LABELS, ROLES
 from app.users.services import UserServices
-from app.users.session import (CSRF_COOKIE, csrf_valid, end_session, role_of, safe_next, same_origin,
+from app.users.session import (CSRF_COOKIE, csrf_valid, end_session, safe_next, same_origin,
                                session_payload, start_session)
 
 
@@ -37,10 +38,13 @@ def viewer(request: Request) -> dict | None:
     """The signed-in account for page chrome, or None. Pages never decide visibility from this."""
     payload = session_payload(request)
     user = UserServices.get_user_by_id(payload["user_id"]) if payload else None
-    if not user or not user.is_active or payload.get("role") != role_of(user):
+    if not user or not user.is_active:
         return None
     return {"id": user.user_id, "name": f"{user.name} {user.surname}".strip() or user.email, "email": user.email,
-            "curator": bool(user.is_superuser)}
+            "roles": user.roles, "role_labels": [ROLE_LABELS[role] for role in user.granted],
+            # One flag per role for templates: curator = vouchers; reviewer = senior researcher; admin = accounts.
+            **{role: user.has_role(role) for role in ROLES},
+            "staff": user.has_role("curator", "reviewer", "admin")}
 
 
 def render(request: Request, name: str, *, status: int = 200, headers: dict | None = None, **context):
@@ -191,7 +195,7 @@ def public_deposition(request: Request, institution: str, accession: str,
     linked, unprofiled = profile_vouchers(snapshot) if snapshot else ({}, [])
     viewing = viewer(request)
     manage = None
-    if viewing and viewing["curator"]:
+    if viewing and viewing["reviewer"]:
         manage = db.scalar(select(Deposition.id).where(Deposition.institution == record["institution"],
                                                        Deposition.accession == record["accession"]))
     return render(request, "deposition.html", status=status, manage=manage,

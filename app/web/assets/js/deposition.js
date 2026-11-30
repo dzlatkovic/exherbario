@@ -1,11 +1,13 @@
-// Deposition page: edit the draft, release its records, preview the public snapshot and (curators) publish.
+// Deposition page: edit the draft, release its records, preview the public snapshot and (senior researchers) publish.
+// Curators release vouchers; senior researchers (reviewers) release studies and runs and publish.
 import {VOUCHER_ROLES, bindForm, confirmAction, endpoint, find, node, request, requiredSelection, selectOptions, status, voucherLabel,
         voucherPicker} from "./core.js";
 
 const page = find("deposition");
 const draftForm = find("save-draft");
 const submission = find("submission");
-const state = {draft: null, dirty: true, approval: null, curator: page.dataset.curator === "true"};
+const state = {draft: null, dirty: true, approval: null, curator: page.dataset.curator === "true",
+               reviewer: page.dataset.reviewer === "true"};
 const names = new Map();
 const KINDS = {extract: "Extract", essential_oil: "Essential oil"};
 
@@ -74,7 +76,7 @@ function clearPreview() {
 
 function updateReview() {
   find("validate").querySelector("button").disabled = !state.draft?.draft_revision || state.dirty;
-  find("publish").querySelector("button").disabled = !state.approval || !state.curator;
+  find("publish").querySelector("button").disabled = !state.approval || !state.reviewer;
   const contributors = contributorInputs().filter(hasContributorValue);
   const requirements = [
     ["Title", Boolean(draftForm.elements.title.value.trim())],
@@ -116,11 +118,11 @@ function renderSubmission() {
   const submitted = draft?.submitted_at;
   find("discard-draft-actions").hidden = !draft?.draft_revision || Boolean(submitted);
   find("discard-draft").textContent = draft?.latest_version ? "Discard correction draft" : "Discard draft";
-  submission.hidden = !draft?.draft_revision || (state.curator && !submitted);
+  submission.hidden = !draft?.draft_revision || (state.reviewer && !submitted);
   if (submission.hidden) return;
   find("submission-text").textContent = submitted
     ? `Submitted on ${submitted.slice(0, 10)}. Take the draft back from review before discarding it.`
-    : "When the draft is saved and its records are released, submit it. Curators then preview and publish it.";
+    : "When the draft is saved and its vouchers are released, submit it. A senior researcher then previews and publishes it.";
   const submit = find("submit-review");
   if (submit) {
     submit.hidden = Boolean(submitted);
@@ -358,13 +360,13 @@ function renderInput({profile, preparation, study, vouchers}) {
     node("p", `Study ${study.title} · ${visibility(study)}`),
     node("p", profile ? `Profile · ${visibility(profile)}` : "Preparation without runs · released with its study"),
   );
-  if (!state.curator) return card;
+  if (!state.curator && !state.reviewer) return card;
   const controls = node("div", "", "requirement-actions");
-  for (const voucher of vouchers.filter((item) => !item.is_public)) {
+  for (const voucher of vouchers.filter((item) => state.curator && !item.is_public)) {
     voucherRelease(voucher, controls, `Release voucher ${voucher.accession || voucher.id}`);
   }
   for (const [item, label, group] of [[study, "study", "studies"], [profile, "profile", "profiles"]]) {
-    if (item && !item.is_public) {
+    if (state.reviewer && item && !item.is_public) {
       controls.append(releaseButton(`Release ${label}`, `/api/chemistry/${group}/${endpoint(item.id)}/visibility`,
         () => ({is_public: true})));
     }
@@ -410,13 +412,11 @@ bindForm("validate", async () => {
       profiles.append(node("li", `Voucher ${voucher.accession ?? voucher.reg_no ?? voucher.id}`));
     }
   }
-  // What publishing will also release: the curator's approval covers these too.
+  // What publishing will also release: the senior researcher's approval covers these too.
   const releases = preview.releases ?? {studies: [], runs: [], vouchers: []};
   const pending = [
     ...releases.studies.map((item) => `study “${item.title}”`),
     ...releases.runs.map((item) => `run ${item.run_code}`),
-    ...releases.vouchers.map((item) => `voucher ${item.accession ?? item.id} (public locality: ${
-      item.public_location === "region" ? "country and region" : "withheld"})`),
   ];
   const releaseNote = pending.length
     ? node("p", `Publishing also releases: ${pending.join("; ")}.`, "notice")

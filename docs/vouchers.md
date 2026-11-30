@@ -30,4 +30,7 @@ A published deposition keeps the determination it was published with. To update 
 | --- | --- |
 | Visitor | Released vouchers, approved photographs, published depositions. |
 | Researcher | Also exact sites, labels and full-resolution photographs, and their own studies. |
-| Curator | Everything; registers, edits and releases records and publishes depositions. |
+| Curator | Registers, edits and releases vouchers and photographs; manages storage, field locations and taxonomy. |
+| Senior researcher | Every study; releases studies and runs and publishes depositions. |
+
+Roles are described in [Install, back up and upgrade](operations.md#accounts-and-roles).

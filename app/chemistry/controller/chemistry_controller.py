@@ -93,7 +93,7 @@ class ChemistryController:
 
     def list_studies(self, actor: User):
         studies = self.service.list_studies(actor)
-        return {"can_publish": actor.is_superuser, "studies": [_study_summary(study) for study in studies]}
+        return {"can_publish": actor.has_role("reviewer"), "studies": [_study_summary(study) for study in studies]}
 
     def create_study(self, data: StudyIn, actor: User):
         return _study_summary(self.service.create_study(data, actor))

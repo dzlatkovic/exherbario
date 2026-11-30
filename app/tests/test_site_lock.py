@@ -40,6 +40,6 @@ class TestSiteLock(TestClass):
     def test_api_clients_with_a_token_pass(self, monkeypatch):
         monkeypatch.setattr(settings, "SITE_PASSWORD", "alpha-2026")
         user = UserServices.create_user("Api", "Client", "api@example.org", "password-123")
-        token = signJWT(user.user_id, "classic_user")["access_token"]
+        token = signJWT(user.user_id, "member")["access_token"]
         assert client.get("/api/depositions/public", headers={"Authorization": f"Bearer {token}"}).status_code == 200
         assert client.get("/api/depositions/public", headers={"Authorization": "Bearer forged"}).status_code == 401

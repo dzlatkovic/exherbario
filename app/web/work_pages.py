@@ -129,7 +129,7 @@ def study(request: Request, study_id: str, table: str = "", db: Session = Depend
         runs.setdefault(preparation.id, []).append(profile)
     imports = db.scalars(select(SpreadsheetImport).where(
         SpreadsheetImport.study_id == record.id, SpreadsheetImport.status == "draft",
-        true() if viewer["curator"] else SpreadsheetImport.owner_id == actor.user_id)
+        true() if viewer["reviewer"] else SpreadsheetImport.owner_id == actor.user_id)
         .order_by(SpreadsheetImport.created_at.desc())).all()
     import_count = db.scalar(select(func.count()).select_from(SpreadsheetImport).where(
         SpreadsheetImport.study_id == record.id))
@@ -146,7 +146,7 @@ def study(request: Request, study_id: str, table: str = "", db: Session = Depend
         "tables": len(tables), "unfinished": len(imports), "deposited": len(deposited),
     }
     return _web().render(request, "staff-study.html", study=record, samples=samples, vouchers=vouchers,
-                         preparations=by_sample, runs=runs, imports=imports, curator=viewer["curator"],
+                         preparations=by_sample, runs=runs, imports=imports, reviewer=viewer["reviewer"],
                          preparation_count=len(all_preparations), run_count=len(all_profiles),
                          import_count=import_count, tables=tables, shown_table=shown_table, progress=progress,
                          ai_prompt=AI_PROMPT.read_text(encoding="utf-8"), deposited_preparations=deposited,
@@ -171,7 +171,7 @@ def profile(request: Request, profile_id: str, db: Session = Depends(get_db)):
                                                           item[0].feature.casefold()))
     return _web().render(request, "staff-profile.html", profile=record, preparation=preparation, sample=sample,
                          study=repository.get_study(sample.study_id), measurements=measurements,
-                         corrections=corrections, run_labels=RUN_LABELS, curator=viewer["curator"],
+                         corrections=corrections, run_labels=RUN_LABELS, reviewer=viewer["reviewer"],
                          has=has_values(measurements), headers={"Content-Security-Policy": PUBCHEM_IMAGES})
 
 
@@ -186,7 +186,7 @@ def import_page(request: Request, study_id: str, import_id: str, db: Session = D
     except ChemistryError:
         study = None
     if (study is None or record is None or record.study_id != study.id
-            or (not viewer["curator"] and record.owner_id != actor.user_id)):
+            or (not viewer["reviewer"] and record.owner_id != actor.user_id)):
         return _not_found(request, "Import")
     return _web().render(request, "import.html", study=study, record=record,
                          headers={"Content-Security-Policy": PUBCHEM_IMAGES})
@@ -197,7 +197,8 @@ def new_deposition(request: Request, db: Session = Depends(get_db)):
     actor, viewer = _actor(request, db)
     if actor is None:
         return _web().sign_in_redirect(request)
-    return _web().render(request, "deposition-edit.html", deposition_id="", curator=viewer["curator"], account=actor)
+    return _web().render(request, "deposition-edit.html", deposition_id="", curator=viewer["curator"],
+                         reviewer=viewer["reviewer"], account=actor)
 
 
 @router.get("/researcher/depositions/{deposition_id}")
@@ -210,4 +211,4 @@ def edit_deposition(request: Request, deposition_id: str, db: Session = Depends(
     except HTTPException:  # unknown and other people's depositions look the same
         return _not_found(request, "Deposition")
     return _web().render(request, "deposition-edit.html", deposition_id=deposition_id, curator=viewer["curator"],
-                         account=actor)
+                         reviewer=viewer["reviewer"], account=actor)

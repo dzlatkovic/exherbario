@@ -7,15 +7,20 @@ from fastapi import HTTPException, Request
 from fastapi.security import HTTPBearer
 from starlette.concurrency import run_in_threadpool
 
-from app.users.models import User
+from app.users.models import ROLES, User
 from app.users.services import UserServices, decodeJWT
 from app.users.session import SAFE_METHODS, SESSION_COOKIE, csrf_valid
 
 
 class JWTBearer(HTTPBearer):
-    def __init__(self, role: str | None = None, auto_error: bool = True):
+    """Signed-in account; with roles given, the account must hold at least one of them."""
+
+    def __init__(self, *roles: str, auto_error: bool = True):
         super().__init__(auto_error=auto_error)
-        self.role = role
+        unknown = set(roles).difference(ROLES)
+        if unknown:
+            raise ValueError(f"Unknown role: {', '.join(sorted(unknown))}")
+        self.roles = roles
 
     def make_not_authenticated_error(self) -> HTTPException:
         # HERBAR answers 403 for every authentication failure, including a missing token.
@@ -36,7 +41,7 @@ class JWTBearer(HTTPBearer):
         user = await run_in_threadpool(UserServices.get_user_by_id, payload["user_id"])
         if not user or not user.is_active:
             raise HTTPException(status_code=403, detail="Account is unavailable.")
-        current_role = "super_user" if user.is_superuser else "classic_user"
-        if payload.get("role") != current_role or (self.role and current_role != self.role):
+        # Roles come from the account on every request, so a change takes effect at once.
+        if self.roles and not user.has_role(*self.roles):
             raise HTTPException(status_code=403, detail="Account lacks the required role.")
         return user

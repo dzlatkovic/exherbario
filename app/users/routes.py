@@ -3,29 +3,31 @@
 
 from fastapi import APIRouter, Depends, HTTPException
 from app.users.controller import UserController
-from app.users.schemas import UserSchema, UserSchemaIn, UserSchemaLogin
+from app.users.models import ROLE_LABELS
+from app.users.schemas import UserRoles, UserSchema, UserSchemaIn, UserSchemaLogin
 from app.users.controller.user_auth_controller import JWTBearer
 
 
 user_router = APIRouter(tags=["Users"], prefix="/api/users")
+administrator = JWTBearer("admin")
 
 
 @user_router.post("/add-new-user", response_model=UserSchema,
-                  dependencies=[Depends(JWTBearer("super_user"))])
+                  dependencies=[Depends(administrator)])
 def create_user(user: UserSchemaIn):
     """
-    Creates a new user
+    Creates a new account with the given roles (default: researcher)
     :param user: UserSchemaIn object
     :return: UserSchema object
     """
-    return UserController.create_user(user.name, user.surname, user.email, user.password)
+    return UserController.create_user(user.name, user.surname, user.email, user.password, user.roles)
 
 
 @user_router.post("/add-new-super-user", response_model=UserSchema,
-                  dependencies=[Depends(JWTBearer("super_user"))])
+                  dependencies=[Depends(administrator)])
 def create_super_user(user: UserSchemaIn):
     """
-    Creates a new superuser
+    Creates an account with every role
     :param user: UserSchemaIn object
     :return: UserSchema object
     """
@@ -42,7 +44,7 @@ def login_user(user: UserSchemaLogin):
     return UserController.login_user(user.email, user.password)
 
 
-@user_router.get("/id", dependencies=[Depends(JWTBearer("super_user"))], response_model=UserSchema)
+@user_router.get("/id", dependencies=[Depends(administrator)], response_model=UserSchema)
 def get_user_by_id(user_id: str):
     """
     Gets a user by ID
@@ -52,7 +54,7 @@ def get_user_by_id(user_id: str):
     return UserController.get_user_by_id(user_id)
 
 
-@user_router.get("/get-all-users", dependencies=[Depends(JWTBearer("super_user"))], response_model=list[UserSchema])
+@user_router.get("/get-all-users", dependencies=[Depends(administrator)], response_model=list[UserSchema])
 def get_all_users():
     """
     Gets all users
@@ -67,7 +69,7 @@ def not_yourself(user_id: str, actor):
 
 
 @user_router.delete("/delete-user")
-def delete_user_by_id(user_id: str, actor=Depends(JWTBearer("super_user"))):
+def delete_user_by_id(user_id: str, actor=Depends(administrator)):
     """
     Deletes a user by ID
     :param user_id: ID of the user
@@ -78,7 +80,7 @@ def delete_user_by_id(user_id: str, actor=Depends(JWTBearer("super_user"))):
 
 
 @user_router.put("/update/is_active", response_model=UserSchema)
-def update_user(user_id: str, is_active: bool, actor=Depends(JWTBearer("super_user"))):
+def update_user(user_id: str, is_active: bool, actor=Depends(administrator)):
     """
     Updates a user's is_active status
     :param user_id: ID of the user
@@ -90,8 +92,15 @@ def update_user(user_id: str, is_active: bool, actor=Depends(JWTBearer("super_us
     return UserController.update_user_is_active(user_id, is_active)
 
 
+@user_router.put("/{user_id}/roles", response_model=UserSchema)
+def update_roles(user_id: str, data: UserRoles, actor=Depends(administrator)):
+    """Replace an account's roles. Senior researcher (reviewer) includes researcher. An administrator cannot
+    remove their own administrator role, and at least one active administrator must remain."""
+    return UserController.update_user_roles(user_id, data.roles, actor.user_id)
+
+
 @user_router.get("/me")
 def current_user(user=Depends(JWTBearer())):
     """The signed-in account, from the bearer token or the browser session."""
     return {"id": user.user_id, "name": user.name, "surname": user.surname, "email": user.email,
-            "role": "curator" if user.is_superuser else "researcher"}
+            "roles": list(user.roles), "role_labels": [ROLE_LABELS[role] for role in user.granted]}

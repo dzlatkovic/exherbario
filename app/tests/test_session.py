@@ -36,7 +36,8 @@ class TestSession(TestClass):
         assert "Studies" in page.text and "Depositions" in page.text and "New deposition" in page.text
         assert "Register a voucher" not in page.text  # curators only
         assert web.get("/api/users/me").json() == {"id": self.user.user_id, "name": "Lab", "surname": "Owner",
-                                                   "email": "lab@example.org", "role": "researcher"}
+                                                   "email": "lab@example.org", "roles": ["researcher"],
+                                                   "role_labels": ["Researcher"]}
         assert web.get("/sign-in", follow_redirects=False).headers["location"] == "/researcher"
 
     def test_cookie_writes_need_the_csrf_token(self):
@@ -47,7 +48,7 @@ class TestSession(TestClass):
         token = web.cookies[CSRF_COOKIE]
         created = web.post("/api/chemistry/studies", json={"title": "With token"}, headers={"X-CSRF-Token": token})
         assert created.status_code == 201, created.text
-        bearer = {"Authorization": "Bearer " + signJWT(self.user.user_id, "classic_user")["access_token"]}
+        bearer = {"Authorization": "Bearer " + signJWT(self.user.user_id, "member")["access_token"]}
         assert browser().post("/api/chemistry/studies", json={"title": "API client"}, headers=bearer).status_code == 201
 
     def test_rejected_sign_ins_and_unsafe_redirects(self):

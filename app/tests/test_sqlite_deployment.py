@@ -28,6 +28,7 @@ from app.specimen.schemas import SpecimenSchemaUpdate
 from app.specimen.services import SpecimenService
 from app.specimen.tests.unittests.test_specimen_repo import TestSpecimenRepo as SpecimenFixtures
 from app.tests import TestingSessionLocal, client
+from app.users.models import User
 from app.users.repository import UserRepository
 from app.users.services import UserServices
 from app.visibility_preview import preview
@@ -233,7 +234,7 @@ def test_collection_provenance_on_upgraded_sqlite(tmp_path, monkeypatch):
     monkeypatch.setattr(FieldLocRepository, "create_field_loc", legacy_field_loc)
 
     def legacy_user(superuser):
-        def create(repository, name, surname, email, password):
+        def create(repository, name, surname, email, password, *_roles):
             # Write the account as the 0003 schema stores it; later revisions add ORCID columns.
             table = Table("users", MetaData(), autoload_with=repository.db.connection())
             values = dict(user_id=str(uuid4()), name=name, surname=surname, email=email, password=password,
@@ -326,6 +327,8 @@ def test_collection_provenance_on_upgraded_sqlite(tmp_path, monkeypatch):
             assert legacy.is_public and legacy.source_path is None and legacy.source_sha256 is None
             assert db.scalars(select(Deposition)).all() == []
             assert db.scalars(select(ScientificCorrection)).all() == []
+            # 0021: the superuser receives every role.
+            assert db.get(User, admin.user_id).roles == ("researcher", "curator", "reviewer", "admin")
         assert client.get(f"/api/specimen/{specimen_id}").status_code == 404
         assert client.get(f"/api/image/{image_id}/content").status_code == 404
         assert client.get(f"/api/chemistry/public/studies/{study_id}").status_code == 404

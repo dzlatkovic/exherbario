@@ -33,7 +33,7 @@ class TestUserRoutes(TestClass):
         assert response.status_code == 200
         user = response.json()
         assert user["email"] == "michael@gmail.com"
-        assert user["is_superuser"] is True
+        assert user["roles"] == ["researcher", "curator", "reviewer", "admin"]
         assert "password" not in user
 
     def test_administrator_creation_requires_authentication(self):
@@ -71,7 +71,7 @@ class TestUserRoutes(TestClass):
         assert response.status_code == 200
         user = response.json()
         assert user["email"] == "michael@gmail.com"
-        assert user["is_superuser"] is False
+        assert user["roles"] == ["researcher"]
 
     def test_create_user_no_auth(self):
         """

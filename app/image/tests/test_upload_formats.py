@@ -11,7 +11,7 @@ from app.users.services import UserServices, signJWT
 class TestUploadFormats(TestClass):
     def test_only_the_jpeg_decoder_parses_uploads(self, monkeypatch):
         curator = UserServices.create_super_user("Curator", "Example", "curator@example.org", "password")
-        headers = {"Authorization": "Bearer " + signJWT(curator.user_id, "super_user")["access_token"]}
+        headers = {"Authorization": "Bearer " + signJWT(curator.user_id, "member")["access_token"]}
         specimen = client.post("/api/specimen/create-new-specimen", headers=headers, json={"holding_type": "local"}).json()
 
         def upload(name, data, content_type):

@@ -25,7 +25,7 @@ BASE_URL = "https://herbar.example.edu"
 
 
 def headers_for(user):
-    role = "super_user" if user.is_superuser else "classic_user"
+    role = "member"
     return {"Authorization": "Bearer " + signJWT(user.user_id, role)["access_token"]}
 
 
@@ -80,9 +80,13 @@ def test_publish_retries_corrections_and_withdrawal(sqlite_archive, tmp_path, mo
     edited = client.put(f"{path}/draft", headers=author,
                         json={**metadata, "expected_revision": root["draft_revision"]})
     assert edited.status_code == 200, edited.text
+    refused = client.get(preview_url, headers=author)  # vouchers are released by a curator, never by publishing
+    assert refused.status_code == 409 and "A curator must release these vouchers" in refused.json()["detail"]
+    assert client.put(f"{voucher_url}/visibility", headers=admin,
+                      json={"is_public": True, "public_location": "withheld"}).status_code == 200
     pending = client.get(preview_url, headers=author).json()["releases"]
     assert ([item["id"] for item in pending["studies"]], [item["id"] for item in pending["runs"]],
-            [item["id"] for item in pending["vouchers"]]) == ([study_id], [profile_id], [specimen.specimen_id])
+            pending["vouchers"]) == ([study_id], [profile_id], [])
     for route, payload in (
         (f"{voucher_url}/visibility", {"is_public": True, "public_location": "withheld"}),
         (f"/api/chemistry/studies/{study_id}/visibility", {"is_public": True}),

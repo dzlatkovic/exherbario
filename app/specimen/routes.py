@@ -18,7 +18,7 @@ specimen_router = APIRouter(prefix="/api/specimen", tags=["Specimen"])
 
 
 @specimen_router.post("/create-new-specimen", response_model=SpecimenSchema,
-                      dependencies=[Depends(JWTBearer("super_user"))])
+                      dependencies=[Depends(JWTBearer("curator"))])
 def create_new_specimen(specimen: SpecimenSchemaIn):
     """
     Create a new specimen in the database using the information
@@ -43,7 +43,7 @@ def get_specimen_by_id(specimen_id: str):
     return SpecimenController.get_specimen_by_id(specimen_id)
 
 
-@specimen_router.delete("/delete-specimen", dependencies=[Depends(JWTBearer("super_user"))])
+@specimen_router.delete("/delete-specimen", dependencies=[Depends(JWTBearer("curator"))])
 def delete_specimen_by_id(specimen_id: str):
     """
     Delete a specimen by its id
@@ -143,7 +143,7 @@ def get_herbarium_label(reg_no: str | None = None, specimen_id: str | None = Non
 
 @specimen_router.put("/update-specimen", response_model=SpecimenSchema)
 def update_specimen(specimen_id: str, specimen: SpecimenSchemaUpdate,
-                    actor: User = Depends(JWTBearer("super_user"))):
+                    actor: User = Depends(JWTBearer("curator"))):
     """
     `Update a specimen.`
     :param specimen_id: str
@@ -215,7 +215,7 @@ specimen_publication_router = APIRouter(prefix="/api/specimen_publication",
 
 @specimen_publication_router.post("/create-new-specimen_publication",
                                   response_model=SpecimenPublicationSchema,
-                                  dependencies=[Depends(JWTBearer("super_user"))])
+                                  dependencies=[Depends(JWTBearer("curator"))])
 def create_new_specimen_publication(specimen_publication: SpecimenPublicationSchemaIn):
     """
     create_new_specimen_publication function creates a new mapping
@@ -234,7 +234,7 @@ def create_new_specimen_publication(specimen_publication: SpecimenPublicationSch
 
 
 @specimen_publication_router.delete("/delete-specimen_publication",
-                                    dependencies=[Depends(JWTBearer("super_user"))])
+                                    dependencies=[Depends(JWTBearer("curator"))])
 def delete_specimen_publication_by_id(specimen_publication_id: str):
     """
     Delete a specimen publication by its id
@@ -251,5 +251,5 @@ revision_router = APIRouter(prefix="/api/revision",
 @revision_router.post("/create-revision",
                       response_model=RevisionSchema)
 def create_revision(revision_data: RevisionSchemaIn,
-                    actor: User = Depends(JWTBearer("super_user"))):
+                    actor: User = Depends(JWTBearer("curator"))):
     return RevisionController.create_new_revision(revision_data, actor.user_id)

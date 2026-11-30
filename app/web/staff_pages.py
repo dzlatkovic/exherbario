@@ -52,8 +52,8 @@ def _record(db: Session, specimen_id: str, viewer: dict):
         select(Study.id, Study.title, SampleVoucher.role, LabSample.code).join(LabSample, LabSample.study_id == Study.id)
         .join(SampleVoucher, SampleVoucher.sample_id == LabSample.id)
         .where(SampleVoucher.specimen_id == specimen.specimen_id,
-               # Other researchers' studies stay private; curators see every study.
-               true() if viewer["curator"] else Study.owner_id == viewer["id"])
+               # Other researchers' studies stay private; senior researchers see every study.
+               true() if viewer["reviewer"] else Study.owner_id == viewer["id"])
         .order_by(Study.title, LabSample.code)).all()
     # Other vouchers recorded at the same site, so a correction to it is not a surprise.
     site_shared = db.scalar(select(func.count()).select_from(Specimen).where(

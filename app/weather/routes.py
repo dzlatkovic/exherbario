@@ -7,13 +7,13 @@ weather_router = APIRouter(prefix="/api/weather", tags=["Weather"])
 
 
 @weather_router.post("/create-weather_data", response_model=WeatherSchema,
-                     dependencies=[Depends(JWTBearer("super_user"))])
+                     dependencies=[Depends(JWTBearer("curator"))])
 def create_weather_data(weather: WeatherSchemaIn) -> WeatherSchema:
     return WeatherController.create_weather_data(weather)
 
 
 @weather_router.post("/download-weather_data", response_model=WeatherSchema,
-                     dependencies=[Depends(JWTBearer("super_user"))])
+                     dependencies=[Depends(JWTBearer("curator"))])
 def download_weather_data(specimen_id: str) -> WeatherSchema:
     return WeatherController.download_weather_data(specimen_id)
 
@@ -24,6 +24,6 @@ def get_weather_data_by_specimen_id(specimen_id: str) -> WeatherSchema:
 
 
 @weather_router.delete("/delete-weather_data",
-                       dependencies=[Depends(JWTBearer("super_user"))])
+                       dependencies=[Depends(JWTBearer("curator"))])
 def delete_weather_data(specimen_id: str):
     return WeatherController.delete_weather_data(specimen_id)

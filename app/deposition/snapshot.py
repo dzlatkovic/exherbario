@@ -51,6 +51,10 @@ def version_url(deposition, number):
         return version_path(deposition, number)
 
 
+def _voucher_name(voucher):
+    return f"voucher {voucher.accession or voucher.reg_no or voucher.specimen_id}"
+
+
 def _voucher_metadata(voucher, taxon, draft):
     determination = {
         "name_as_recorded": voucher.subnomen,
@@ -92,7 +96,7 @@ def selected_records(db, deposition, profile_ids):
     return {
         profile.id: (profile, preparation, sample, study, links[sample.id])
         for profile, preparation, sample, study in records
-        if (owner.is_superuser or study.owner_id == owner.user_id)
+        if (owner.has_role("reviewer") or study.owner_id == owner.user_id)
     }
 
 
@@ -111,7 +115,7 @@ def selected_preparations(db, deposition, preparation_ids):
     return {
         preparation.id: (preparation, sample, study, links[sample.id])
         for preparation, sample, study in records
-        if (owner.is_superuser or study.owner_id == owner.user_id)
+        if (owner.has_role("reviewer") or study.owner_id == owner.user_id)
     }
 
 
@@ -152,9 +156,10 @@ def registered_institution(db, code):
 
 
 def releases_for(records, preparations, listed):
-    """The private studies, runs and vouchers a deposition contains, which publishing releases.
+    """The private studies and runs a deposition contains, which publishing releases.
 
-    A record that was released and then withdrawn is not released again silently: a curator releases it first."""
+    Every voucher it contains must already be released by a curator. A record that was released and then withdrawn
+    is not released again silently: it is released again first."""
     studies, profiles, vouchers = {}, {}, {}
     for profile, _, _, study, links in records.values():
         profiles[profile.id] = profile
@@ -171,17 +176,21 @@ def releases_for(records, preparations, listed):
     if withdrawn:
         raise HTTPException(409, "These were withdrawn from public view: " + ", ".join(withdrawn)
                                  + ". Release them again, or remove them from the draft, before publishing.")
+    # Vouchers belong to the curators: publishing never releases them, so each must already be public.
+    private = [_voucher_name(item) for item in vouchers.values() if not item.is_public]
+    if private:
+        raise HTTPException(409, "A curator must release these vouchers before publishing: " + ", ".join(private) + ".")
     return {"studies": [item for item in studies.values() if not item.is_public],
             "profiles": [item for item in profiles.values() if not item.is_public],
-            "vouchers": [item for item in vouchers.values() if not item.is_public]}
+            "vouchers": []}
 
 
 def newly_visible_runs(db, releases, selected_ids):
-    """Runs outside the deposition that releasing its studies and vouchers makes public.
+    """Runs outside the deposition that releasing its studies makes public.
 
     A run is public when it, its study and every voucher linked to its sample are released. A run that is already
     marked released but hidden by a private study or voucher becomes visible once that study or voucher is
-    released, so the curator must see it before approving."""
+    released, so the senior researcher must see it before approving."""
     study_ids = {item.id for item in releases["studies"]}
     voucher_ids = {item.specimen_id for item in releases["vouchers"]}
     if not (study_ids or voucher_ids):
@@ -218,7 +227,7 @@ def release_summary(releases) -> dict:
 
 
 def release_digest(summary) -> str | None:
-    """What the curator approves besides the snapshot; None when publishing changes no visibility."""
+    """What the publishing senior researcher approves besides the snapshot; None when publishing changes no visibility."""
     if not any(summary.values()):
         return None
     return sha256(canonical_json(summary)).hexdigest()

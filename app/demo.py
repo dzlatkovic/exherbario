@@ -238,7 +238,7 @@ class Demo:
                                                         researcher["email"], settings.DEMO_PASSWORD)}
         self.users = users
         self.headers = {who: {"Authorization": "Bearer " + signJWT(
-            user.user_id, "super_user" if user.is_superuser else "classic_user")["access_token"]}
+            user.user_id, "member")["access_token"]}
             for who, user in users.items()}
 
     def taxa(self):

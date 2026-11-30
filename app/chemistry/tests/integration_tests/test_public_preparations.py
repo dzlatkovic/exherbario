@@ -1,7 +1,7 @@
 """Public pages list preparations released by deposition without runs, and nothing that was not released."""
 
 from app.chemistry.tests.integration_tests import test_sample_vouchers
-from app.chemistry.tests.integration_tests.test_sample_vouchers import BASE, sample_payload, vouchers
+from app.chemistry.tests.integration_tests.test_sample_vouchers import BASE, release_voucher, sample_payload, vouchers
 from app.chemistry.models import Profile
 from app.config import settings
 from app.tests import TestClass, TestingSessionLocal, client
@@ -49,6 +49,8 @@ class TestPublicPreparations(TestClass):
         assert client.get(f"/studies/{study_id}").status_code == 404
         assert client.get(f"/specimens/{voucher}").status_code == 404
 
+        release_voucher(curator, voucher)
+        assert client.get(f"/studies/{study_id}").status_code == 404
         path = self.publish(owner, curator, "Extracts of the population", [extract, with_run])
 
         page = client.get(f"/specimens/{voucher}")
@@ -89,6 +91,7 @@ class TestPublicPreparations(TestClass):
         sample = client.post(f"{study_url}/samples", headers=owner,
                              json=sample_payload([(voucher, "sampled_from_voucher")], code="BIO-2")).json()["id"]
         extract = client.post(f"{BASE}/samples/{sample}/preparations", headers=owner, json=EXTRACT).json()["id"]
+        release_voucher(curator, voucher)
         self.publish(owner, curator, "Extract only", [extract])
         page = client.get(f"/studies/{study_id}")
         assert page.status_code == 200

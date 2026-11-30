@@ -90,8 +90,8 @@ class ZenodoClient:
 def mirror(institution, accession, number, curator_email, *, license_id=None, dry_run=False, session=None):
     with SessionLocal() as db:
         curator = db.query(User).filter_by(email=curator_email).first()
-        if curator is None or not curator.is_active or not curator.is_superuser:
-            raise ValueError("Name an active curator account with --curator.")
+        if curator is None or not curator.is_active or not curator.has_role("reviewer"):
+            raise ValueError("Name an active senior researcher (reviewer) account with --curator.")
         service = DepositionService(db)
         try:
             content, digest, filename = service.public_archive(institution, accession, number)
@@ -122,7 +122,7 @@ def main():
     parser.add_argument("institution")
     parser.add_argument("accession")
     parser.add_argument("version", type=int)
-    parser.add_argument("--curator", required=True, help="Email of the curator recording the DOI.")
+    parser.add_argument("--curator", required=True, help="Email of the senior researcher recording the DOI.")
     parser.add_argument("--license", help="Zenodo license ID when the deposition license is not recognised.")
     parser.add_argument("--dry-run", action="store_true", help="Show the Zenodo metadata without uploading.")
     args = parser.parse_args()

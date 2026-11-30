@@ -6,13 +6,17 @@
 <div class="record-grid">
   <section class="card" aria-labelledby="accounts-title">
     <h2 id="accounts-title">Accounts</h2>
-    <p class="muted small">Researchers manage their own studies and depositions. Curators also release records, publish depositions and manage this area. Deactivate an account to stop it signing in while keeping everything it recorded.</p>
+    <p class="muted small">An account can hold several roles. <strong>Researcher</strong>: own studies, results tables and deposition drafts, submitted for review.
+      <strong>Curator</strong>: vouchers, photographs, storage, field locations and taxonomy; releases vouchers.
+      <strong>Senior researcher</strong>: everything a researcher does, plus sees every study, releases studies and runs, and reviews and publishes depositions, including their own.
+      <strong>Administrator</strong>: accounts and roles only.
+      Deactivate an account to stop it signing in while keeping everything it recorded.</p>
     <ul class="entry-list" id="accounts">
       {% for user in users %}
       <li data-user="{{ user.user_id }}" data-name="{{ user.name }} {{ user.surname }}">
         <div>
           <strong>{{ user.name }} {{ user.surname }}</strong>
-          <span class="muted small">{{ user.email }} · {{ 'Curator' if user.is_superuser else 'Researcher' }}{% if user.orcid %} · ORCID <a href="{{ orcid_url() }}/{{ user.orcid }}" rel="noopener" target="_blank">{{ user.orcid }}</a>{% endif %}</span>
+          <span class="muted small">{{ user.email }} · {% for role in user.granted %}{{ role_labels[role] }}{% if not loop.last %}, {% endif %}{% endfor %}{% if user.orcid %} · ORCID <a href="{{ orcid_url() }}/{{ user.orcid }}" rel="noopener" target="_blank">{{ user.orcid }}</a>{% endif %}</span>
         </div>
         <div class="link-row">
           <span class="status-chip{{ ' released' if user.is_active }}">{{ 'Active' if user.is_active else 'Deactivated' }}</span>
@@ -23,6 +27,19 @@
             <button type="button" class="text-button" data-delete>Delete</button>
           {% endif %}
         </div>
+        <details class="disclosure">
+          <summary class="small">Change roles</summary>
+          <form class="stack role-form">
+            <fieldset>
+              <legend class="small">Roles</legend>
+              {% for role in roles %}
+              <label class="check"><input type="checkbox" name="roles" value="{{ role }}"{% if role in user.granted %} checked{% endif %}> {{ role_labels[role] }}</label>
+              {% endfor %}
+            </fieldset>
+            <button class="tonal">Save roles</button>
+            <p class="feedback" role="status"></p>
+          </form>
+        </details>
         <p class="feedback" role="status"></p>
       </li>
       {% endfor %}
@@ -36,8 +53,13 @@
         <label>Family name <input name="surname" required maxlength="100" autocomplete="off"></label>
         <label class="full">Email <input name="email" type="email" required maxlength="200" autocomplete="off"></label>
         <label>Temporary password <input name="password" type="password" required minlength="8" autocomplete="new-password"></label>
-        <label>Role <select name="role"><option value="researcher">Researcher</option><option value="curator">Curator</option></select></label>
       </div>
+      <fieldset>
+        <legend>Roles</legend>
+        {% for role in roles %}
+        <label class="check"><input type="checkbox" name="roles" value="{{ role }}"{% if role == 'researcher' %} checked{% endif %}> {{ role_labels[role] }}</label>
+        {% endfor %}
+      </fieldset>
       <p class="muted small">Give the person the temporary password through a separate channel.</p>
       <button class="primary">Create account</button>
       <p class="feedback" role="status"></p>

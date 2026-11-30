@@ -34,7 +34,7 @@ def usage(key, **_):
 
 
 def headers(user):
-    return {"Authorization": "Bearer " + signJWT(user.user_id, "super_user" if user.is_superuser else "classic_user")["access_token"]}
+    return {"Authorization": "Bearer " + signJWT(user.user_id, "member")["access_token"]}
 
 
 class TestTaxonLookup(TestClass):

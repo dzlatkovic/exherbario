@@ -12,7 +12,7 @@ taxonomy_router = APIRouter(prefix="/api/taxonomy", tags=["Taxonomy"])
 
 
 @taxonomy_router.post("/create-taxon", response_model=TaxonomySchema,
-                      dependencies=[Depends(JWTBearer("super_user"))])
+                      dependencies=[Depends(JWTBearer("curator"))])
 def create_taxon(taxon_data: TaxonomySchemaIn, taxon_rank: TaxonRank):
     """Manually create a new taxon in the database.
 
@@ -45,7 +45,7 @@ def get_taxon_by_id(taxon_id: str):
 
 
 @taxonomy_router.post("/create-taxon-from-gbif-data", response_model=TaxonomySchema,
-                      dependencies=[Depends(JWTBearer("super_user"))])
+                      dependencies=[Depends(JWTBearer("curator"))])
 def create_taxon_from_gbif_data(gbif_key: str):
     """Create a new taxon in the database from GBIF data using pygbif service.
 
@@ -55,14 +55,14 @@ def create_taxon_from_gbif_data(gbif_key: str):
     return TaxonomyController.create_taxon_from_gbif_data(gbif_key)
 
 
-@taxonomy_router.get("/gbif-search", dependencies=[Depends(JWTBearer("super_user"))])
+@taxonomy_router.get("/gbif-search", dependencies=[Depends(JWTBearer("curator"))])
 def search_gbif(q: str = Query(..., min_length=2, max_length=100)):
     """Names in the GBIF backbone for a herbarium (plants, fungi, chromists, protozoa), accepted names first.
     `taxon_id` is set when the taxon is already in this herbarium."""
     return TaxonomyController.search_gbif(q.strip())
 
 
-@taxonomy_router.get("/gbif-match", dependencies=[Depends(JWTBearer("super_user"))])
+@taxonomy_router.get("/gbif-match", dependencies=[Depends(JWTBearer("curator"))])
 def match_gbif(name: str = Query(..., min_length=2, max_length=200),
                kingdom: Literal["Plantae", "Fungi", "Chromista", "Protozoa"] | None = None):
     """Match a name as written on a label to the GBIF Backbone Taxonomy, for a curator to review.
@@ -75,7 +75,7 @@ def match_gbif(name: str = Query(..., min_length=2, max_length=200),
 @taxonomy_router.post("/import-from-gbif")
 def import_from_gbif(gbif_key: str = Query(..., pattern=r"^[0-9]{1,12}$"),
                      matched_name: str | None = Query(None, max_length=200),
-                     actor: User = Depends(JWTBearer("super_user"))):
+                     actor: User = Depends(JWTBearer("curator"))):
     """Add a GBIF taxon and its missing parents, and return the local taxon to link a determination to.
     A synonym is linked to its accepted name; `note` then says so. Added taxa are logged with their GBIF
     source and, if given, the name as written that the curator matched (`matched_name`)."""
@@ -83,7 +83,7 @@ def import_from_gbif(gbif_key: str = Query(..., pattern=r"^[0-9]{1,12}$"),
 
 
 @taxonomy_router.post("/build-taxonomic-tree", response_model=List[TaxonomySchema],
-                      dependencies=[Depends(JWTBearer("super_user"))])
+                      dependencies=[Depends(JWTBearer("curator"))])
 def build_taxonomic_tree(gbif_key: str):
     """Build a taxonomic tree starting from the given GBIF key.
     This function creates taxonomic entries in the database, all the way up to the Kingdom rank.
@@ -95,7 +95,7 @@ def build_taxonomic_tree(gbif_key: str):
 
 
 @taxonomy_router.delete("/delete-taxon",
-                        dependencies=[Depends(JWTBearer("super_user"))])
+                        dependencies=[Depends(JWTBearer("curator"))])
 def delete_taxon(taxon_id: str):
     """Delete a taxon by its ID.
 

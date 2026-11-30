@@ -18,7 +18,7 @@ image_router = APIRouter(prefix="/api/image", tags=["Image"])
 
 
 @image_router.post("/upload-image", response_model=ImageSchema,
-                   dependencies=[Depends(JWTBearer("super_user"))])
+                   dependencies=[Depends(JWTBearer("curator"))])
 def upload_image(specimen_id: str, image_type: ImageType, file: UploadFile = File(...)):
     """
     Uploads a new image file for the specified specimen.
@@ -54,7 +54,7 @@ def get_all_images(specimen_id: str):
 
 
 @image_router.delete("/delete-image",
-                     dependencies=[Depends(JWTBearer("super_user"))])
+                     dependencies=[Depends(JWTBearer("curator"))])
 def delete_weather_data(image_id: str):
     """
     Deletes an image by its ID, removes the associated file from storage,
@@ -70,7 +70,7 @@ plantnet_router = APIRouter(prefix="/api/plantnet", tags=["PlantNet"])
 
 
 @plantnet_router.post("/save-plantnet-identification", response_model=PlantNetResultSchema,
-                      dependencies=[Depends(JWTBearer("super_user"))])
+                      dependencies=[Depends(JWTBearer("curator"))])
 def save_plantnet_identification(image_id: str, organs: Organs):
     """
     Saves the results of a PlantNet identification to the database.
@@ -94,7 +94,7 @@ def get_image_by_id(result_id: str):
 
 
 @plantnet_router.delete("/delete-id-result",
-                        dependencies=[Depends(JWTBearer("super_user"))])
+                        dependencies=[Depends(JWTBearer("curator"))])
 def delete_weather_data(result_id: str):
     """
     Deletes a PlantNet identification result from the database by its ID.

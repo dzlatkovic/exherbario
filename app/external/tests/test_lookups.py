@@ -15,7 +15,7 @@ from app.users.services import UserServices, signJWT
 
 def curator_headers():
     curator = UserServices.create_super_user("Curator", "Example", "curator@example.org", "password")
-    return {"Authorization": "Bearer " + signJWT(curator.user_id, "super_user")["access_token"]}
+    return {"Authorization": "Bearer " + signJWT(curator.user_id, "member")["access_token"]}
 
 
 class TestLookups(TestClass):

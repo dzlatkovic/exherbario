@@ -39,7 +39,7 @@ class ChemistryService:
 
     def _study_for_actor(self, study_id: str, actor: User):
         study = self.repository.get_study(study_id)
-        if not study or (not actor.is_superuser and study.owner_id != actor.user_id):
+        if not study or (not actor.has_role("reviewer") and study.owner_id != actor.user_id):
             raise ChemistryError(404, "Study not found.")
         return study
 
@@ -52,7 +52,7 @@ class ChemistryService:
         return profile
 
     def list_studies(self, actor: User):
-        owner_id = None if actor.is_superuser else actor.user_id
+        owner_id = None if actor.has_role("reviewer") else actor.user_id
         return self.repository.list_studies(owner_id)
 
     def create_study(self, data: StudyIn, actor: User):

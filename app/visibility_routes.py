@@ -14,7 +14,7 @@ from app.specimen.models import Specimen
 from app.users.controller import JWTBearer
 
 
-router = APIRouter(tags=["Visibility"], dependencies=[Depends(JWTBearer("super_user"))])
+router = APIRouter(tags=["Visibility"], dependencies=[Depends(JWTBearer("curator"))])
 
 
 class PhotoVisibility(BaseModel):

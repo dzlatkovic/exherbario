@@ -14,7 +14,7 @@
       <a href="/api/chemistry/public/export?study_id={{ study.id }}&amp;format=long" download>Long CSV</a>
       <a href="/api/chemistry/public/export?study_id={{ study.id }}&amp;format=wide" download>Wide CSV</a>
     {% else %}<span class="status-chip">Private</span>{% endif %}
-    {% if curator %}<button type="button" class="text-button" data-put="/api/chemistry/studies/{{ study.id }}/visibility"
+    {% if reviewer %}<button type="button" class="text-button" data-put="/api/chemistry/studies/{{ study.id }}/visibility"
       data-body='{"is_public": {{ 'false' if study.is_public else 'true' }}}'
       data-confirm="{{ 'Withdraw this study from public view?' if study.is_public else 'Release this study? Profiles appear publicly only when they and all their vouchers are released too.' }}">{{ 'Withdraw study' if study.is_public else 'Release study' }}</button>{% endif %}
   </p>

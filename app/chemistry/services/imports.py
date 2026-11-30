@@ -72,7 +72,7 @@ class ImportService:
 
     def _import_for_actor(self, import_id: str, actor: User, *, draft=True) -> SpreadsheetImport:
         record = self.db.get(SpreadsheetImport, import_id)
-        if record is None or (not actor.is_superuser and record.owner_id != actor.user_id):
+        if record is None or (not actor.has_role("reviewer") and record.owner_id != actor.user_id):
             raise ChemistryError(404, "Import not found.")
         self.chemistry._study_for_actor(record.study_id, actor)
         if draft and record.status != "draft":
@@ -137,7 +137,7 @@ class ImportService:
     def list_for_study(self, study_id: str, actor: User):
         self.chemistry._study_for_actor(study_id, actor)
         query = select(SpreadsheetImport).where(SpreadsheetImport.study_id == study_id)
-        if not actor.is_superuser:
+        if not actor.has_role("reviewer"):
             query = query.where(SpreadsheetImport.owner_id == actor.user_id)
         return self.db.scalars(query.order_by(SpreadsheetImport.created_at.desc())).all()
 
