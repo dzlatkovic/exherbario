@@ -38,6 +38,12 @@ strong, b {
   background-image: none;
 }
 
+/* Keep the header short: previous/next stay available as the n and p keyboard shortcuts. */
+.navbar .nav-item:has(> a[rel="prev"]),
+.navbar .nav-item:has(> a[rel="next"]) {
+  display: none;
+}
+
 .navbar-brand {
   --bs-navbar-brand-font-size: 1.0625rem;
 }

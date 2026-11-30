@@ -1,9 +1,11 @@
-site_name: Ex Herbario Documentation
+site_name: Ex Herbario docs
 site_description: User and operator guides for Ex Herbario
 site_url: https://docs.exherbario.org/
-repo_url: https://github.com/dzlatkovic/exherbario
-repo_name: dzlatkovic/exherbario
-edit_uri: edit/main/docs/
+repo_url: https://github.com/dzlatkovic/HERBAR
+repo_name: GitHub
+# No "Edit on GitHub" link in the header; the repository link is enough.
+edit_uri: ""
+copyright: 'Ex Herbario · <a href="https://exherbario.org/">exherbario.org</a>'
 theme:
   name: mkdocs
   color_mode: light
@@ -12,7 +14,7 @@ hooks:
   - website/docs_fonts.py
 extra_css:
   - fonts/fonts.css
-  - styles.css?v=2
+  - styles.css?v=3
 validation:
   nav:
     omitted_files: warn
@@ -40,4 +42,3 @@ nav:
   - Operate:
       - Install, back up and upgrade: operations.md
       - External lookups: external-lookups.md
-  - Project website: https://exherbario.org/
