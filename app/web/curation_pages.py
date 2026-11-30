@@ -20,8 +20,14 @@ router = APIRouter(include_in_schema=False)
 # Tab, label, roles that see it.
 TABS = (("review", "Review", ("reviewer",)), ("vouchers", "Vouchers", ("curator",)),
         ("directories", "Directories", ("curator", "reviewer", "admin")), ("accounts", "Accounts", ("admin",)))
-DIRECTORIES = (("institutions", "Institutions"), ("storage", "Storage"), ("locations", "Field locations"),
-               ("bibliography", "Bibliography"), ("taxonomy", "Taxonomy"))
+# Directory, label, roles whose API calls can save it (the same roles the API routes require).
+DIRECTORIES = (("institutions", "Institutions", ("reviewer", "admin")), ("storage", "Storage", ("curator",)),
+               ("locations", "Field locations", ("curator",)), ("bibliography", "Bibliography", ("curator", "reviewer")),
+               ("taxonomy", "Taxonomy", ("curator",)))
+
+
+def _directories(viewer):
+    return [(key, label) for key, label, roles in DIRECTORIES if viewer and any(viewer[role] for role in roles)]
 
 
 def _web():
@@ -69,10 +75,14 @@ def vouchers(request: Request, db: Session = Depends(get_db)):
 
 @router.get("/curation/directories")
 @router.get("/curation/directories/{kind}")
-def directories(request: Request, kind: str = "institutions"):
-    if kind not in dict(DIRECTORIES):
+def directories(request: Request, kind: str | None = None):
+    """Only the directories the viewer's roles can change; the first of them when none is named."""
+    allowed = dict(_directories(_web().viewer(request)))
+    kind = kind or next(iter(allowed), "institutions")
+    if allowed and kind not in allowed:
         return _web().render(request, "work-missing.html", status=404, what="Directory")
-    return _curation(request, "directories", directories=DIRECTORIES, kind=kind, kind_label=dict(DIRECTORIES)[kind])
+    return _curation(request, "directories", directories=list(allowed.items()), kind=kind,
+                     kind_label=allowed.get(kind, ""))
 
 
 @router.get("/curation/accounts")

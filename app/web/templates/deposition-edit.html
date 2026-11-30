@@ -101,6 +101,8 @@
         <input type="hidden" name="preparation_ids">
         <input type="hidden" name="specimen_ids">
         <label id="correction-field" hidden>{{ field_label("Reason for this correction") }} <textarea name="correction_reason" rows="2" maxlength="1000"></textarea></label>
+        <p id="not-owner" class="notice small" hidden>Only the researcher who owns this draft can change, submit or
+          discard it. You can preview and publish it, or take it back from review to return it.</p>
         <div class="save-row">
           <button class="primary">Save draft</button>
           <p class="muted small">Saves privately. Nothing is public until a senior researcher publishes a version.</p>

@@ -27,7 +27,8 @@ class ChemistryDeletion:
 
     def _study(self, study_id, actor):
         study = self._record(Study, study_id, "Study")
-        if not actor.has_role("reviewer") and study.owner_id != actor.user_id:
+        # Only the owner deletes; senior researchers may read other researchers' studies, not delete them.
+        if study.owner_id != actor.user_id or not actor.has_role("researcher"):
             raise ChemistryError(404, "Study not found.")
         return study
 
@@ -140,7 +141,7 @@ class ChemistryDeletion:
 
     def discard_import(self, import_id, actor):
         record = self._record(SpreadsheetImport, import_id, "Import")
-        if not actor.has_role("reviewer") and record.owner_id != actor.user_id:
+        if record.owner_id != actor.user_id:
             raise ChemistryError(404, "Import not found.")
         if record.status != "draft":
             raise ChemistryError(409, "Only an unfinished import can be discarded.")

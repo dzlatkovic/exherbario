@@ -83,7 +83,9 @@ class TestCuration(TestClass):
 
         other = signed_in("lab@example.org")
         assert client.get("/api/depositions/review", headers=owner).status_code == 403
-        assert client.post(submission, headers=curator).status_code == 200  # curators may act on any draft
+        # Only the owner submits; a senior researcher may send a submitted draft back.
+        assert client.post(submission, headers=curator).status_code == 404
+        assert client.post(submission, headers=owner).status_code == 200
         assert client.delete(submission, headers=owner).json()["submitted_at"] is None
         assert client.get("/api/depositions/review", headers=curator).json() == []
 

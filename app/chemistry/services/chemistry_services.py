@@ -37,21 +37,26 @@ class ChemistryService:
         self.repository = repository
         self.registry = registry or CompoundRegistry(repository.db)
 
-    def _study_for_actor(self, study_id: str, actor: User):
+    def _study_for_actor(self, study_id: str, actor: User, *, write: bool = False):
+        """Only researchers (senior researchers included) work with studies. The owner may change a study; a
+        senior researcher may read and release any study but not change another researcher's."""
         study = self.repository.get_study(study_id)
-        if not study or (not actor.has_role("reviewer") and study.owner_id != actor.user_id):
+        if (not study or not actor.has_role("researcher")
+                or (study.owner_id != actor.user_id and (write or not actor.has_role("reviewer")))):
             raise ChemistryError(404, "Study not found.")
         return study
 
-    def _profile_for_actor(self, profile_id: str, actor: User):
+    def _profile_for_actor(self, profile_id: str, actor: User, *, write: bool = False):
         profile = self.repository.get_profile(profile_id)
         if profile is None:
             raise ChemistryError(404, "Profile not found.")
         study_id = self.repository.get_preparation_study_id(profile.preparation_id)
-        self._study_for_actor(study_id, actor)
+        self._study_for_actor(study_id, actor, write=write)
         return profile
 
     def list_studies(self, actor: User):
+        if not actor.has_role("researcher"):
+            return []
         owner_id = None if actor.has_role("reviewer") else actor.user_id
         return self.repository.list_studies(owner_id)
 
@@ -89,7 +94,7 @@ class ChemistryService:
         return sample, links
 
     def create_sample(self, study_id: str, data: SampleIn, actor: User):
-        self._study_for_actor(study_id, actor)
+        self._study_for_actor(study_id, actor, write=True)
         sample, links = self._new_sample(study_id, data)
         self.repository.save(sample, *links)
         return sample
@@ -104,7 +109,7 @@ class ChemistryService:
         return Preparation(sample_id=sample_id, **values)
 
     def create_sample_preparation(self, study_id: str, data: SamplePreparationIn, actor: User):
-        self._study_for_actor(study_id, actor)
+        self._study_for_actor(study_id, actor, write=True)
         if data.sample is not None:
             sample, links = self._new_sample(study_id, data.sample)
         else:
@@ -116,15 +121,15 @@ class ChemistryService:
         self.repository.save(sample, *links, preparation)
         return sample, preparation
 
-    def _sample_for_actor(self, sample_id: str, actor: User):
+    def _sample_for_actor(self, sample_id: str, actor: User, *, write: bool = False):
         sample = self.repository.get_sample(sample_id)
         if not sample:
             raise ChemistryError(404, "Sample not found.")
-        self._study_for_actor(sample.study_id, actor)
+        self._study_for_actor(sample.study_id, actor, write=write)
         return sample
 
     def add_sample_voucher(self, sample_id: str, data: VoucherLinkIn, actor: User):
-        sample = self._sample_for_actor(sample_id, actor)
+        sample = self._sample_for_actor(sample_id, actor, write=True)
         if self.repository.get_link(sample_id, data.specimen_id):
             raise ChemistryError(409, "This voucher is already linked to the sample.")
         if self.repository.count_links(sample_id) >= MAX_SAMPLE_VOUCHERS:
@@ -135,7 +140,7 @@ class ChemistryService:
         return link
 
     def remove_sample_voucher(self, sample_id: str, specimen_id: str, actor: User):
-        sample = self._sample_for_actor(sample_id, actor)
+        sample = self._sample_for_actor(sample_id, actor, write=True)
         link = self.repository.get_link(sample_id, specimen_id)
         if link is None:
             raise ChemistryError(404, "This voucher is not linked to the sample.")
@@ -147,16 +152,16 @@ class ChemistryService:
             raise ChemistryError(409, "Withdraw the sample's released profiles before removing a voucher.")
         self.repository.delete(link)
 
-    def get_preparation(self, preparation_id: str, actor: User):
+    def get_preparation(self, preparation_id: str, actor: User, *, write: bool = False):
         preparation = self.repository.get_preparation(preparation_id)
         if not preparation:
             raise ChemistryError(404, "Preparation not found.")
-        sample = self._sample_for_actor(preparation.sample_id, actor)
+        sample = self._sample_for_actor(preparation.sample_id, actor, write=write)
         return preparation, sample, self.repository.get_study(sample.study_id)
 
     def update_preparation(self, preparation_id: str, data: PreparationIn, actor: User):
         """Correct a preparation's details, e.g. add a yield, until it is part of a published deposition."""
-        preparation, _, _ = self.get_preparation(preparation_id, actor)
+        preparation, _, _ = self.get_preparation(preparation_id, actor, write=True)
         if self.repository.preparation_is_deposited(preparation_id):
             raise ChemistryError(409, "This preparation is part of a published deposition and is retained as published.")
         values = data.model_dump()
@@ -167,7 +172,7 @@ class ChemistryService:
         return preparation
 
     def create_preparation(self, sample_id: str, data: PreparationIn, actor: User):
-        self._sample_for_actor(sample_id, actor)
+        self._sample_for_actor(sample_id, actor, write=True)
         preparation = self._preparation(sample_id, data)
         self.repository.save(preparation)
         return preparation
@@ -179,7 +184,7 @@ class ChemistryService:
         if not preparation:
             raise ChemistryError(404, "Preparation not found.")
         sample = self.repository.get_sample(preparation.sample_id)
-        self._study_for_actor(sample.study_id, actor)
+        self._study_for_actor(sample.study_id, actor, write=True)
         run_code, analytical_method, unit = (value.strip() for value in (run_code, analytical_method, unit))
         if not all((run_code, analytical_method, unit)):
             raise ChemistryError(422, "Enter a run code, analytical method, and unit.")
@@ -233,7 +238,7 @@ class ChemistryService:
     def correct_compound(self, profile_id: str, feature: str, data: CompoundCorrectionIn, actor: User):
         """Reassign a measurement's compound: a PubChem CID, a structure given as SMILES, or none.
         Values and the source file stay as they are; the change is logged."""
-        self._profile_for_actor(profile_id, actor)
+        self._profile_for_actor(profile_id, actor, write=True)
         measurement = self.repository.get_measurement(profile_id, feature)
         if measurement is None:
             raise ChemistryError(404, "Measurement not found.")

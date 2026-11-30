@@ -116,9 +116,9 @@ function updateReview() {
 function renderSubmission() {
   const draft = state.draft;
   const submitted = draft?.submitted_at;
-  find("discard-draft-actions").hidden = !draft?.draft_revision || Boolean(submitted);
+  find("discard-draft-actions").hidden = !draft?.draft_revision || Boolean(submitted) || state.owned === false;
   find("discard-draft").textContent = draft?.latest_version ? "Discard correction draft" : "Discard draft";
-  submission.hidden = !draft?.draft_revision || (state.reviewer && !submitted);
+  submission.hidden = !draft?.draft_revision || ((state.reviewer || state.owned === false) && !submitted);
   if (submission.hidden) return;
   find("submission-text").textContent = submitted
     ? `Submitted on ${submitted.slice(0, 10)}. Take the draft back from review before discarding it.`
@@ -233,6 +233,12 @@ function draftPayload(data) {
 
 function setDraft(draft, loadFields) {
   state.draft = draft;
+  // Another researcher's draft, opened by a senior researcher: read, preview and publish only.
+  state.owned = draft.owned !== false;
+  draftForm.inert = !state.owned;
+  draftForm.querySelector(".save-row").hidden = !state.owned;
+  find("not-owner").hidden = state.owned;
+  find("start-correction").hidden = !state.owned;
   state.dirty = false;
   clearPreview();
   const form = draftForm;

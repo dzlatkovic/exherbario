@@ -42,10 +42,13 @@ class DepositionService:
     def __init__(self, db: Session):
         self.db = db
 
-    def _deposition(self, deposition_id, actor, *, for_update=False):
+    def _deposition(self, deposition_id, actor, *, for_update=False, owner_only=False):
+        """Senior researchers may open, preview, publish and send back anyone's draft; only its owner edits,
+        submits or discards it."""
         query = self.db.query(Deposition).filter_by(id=deposition_id)
         deposition = (lock_for_update(self.db, query) if for_update else query).first()
-        if deposition is None or (deposition.owner_id != actor.user_id and not actor.has_role("reviewer")):
+        if deposition is None or (deposition.owner_id != actor.user_id
+                                  and (owner_only or not actor.has_role("reviewer"))):
             raise HTTPException(404, "Deposition not found.")
         return deposition
 
@@ -109,7 +112,7 @@ class DepositionService:
         } for deposition, version, title_text, institution_name, doi, withdrawn in rows]}
 
     def submit(self, deposition_id, actor):
-        deposition = self._deposition(deposition_id, actor, for_update=True)
+        deposition = self._deposition(deposition_id, actor, for_update=True, owner_only=True)
         if deposition.draft is None:
             raise HTTPException(409, "Save a draft before submitting it for review.")
         if deposition.submitted_at is None:
@@ -197,6 +200,8 @@ class DepositionService:
     def get_draft(self, deposition_id, actor):
         deposition = self._deposition(deposition_id, actor)
         summary = self._draft_summary(deposition)
+        # A senior researcher opening another researcher's draft can preview and publish it, but not change it.
+        summary["owned"] = deposition.owner_id == actor.user_id
         if deposition.latest_version:
             version = self.db.get(DepositionVersion, (deposition.id, deposition.latest_version))
             summary["published"] = {"version": version.number, "page": landing_path(deposition, version.number),
@@ -252,7 +257,7 @@ class DepositionService:
         }
 
     def edit(self, deposition_id, data, actor):
-        deposition = self._deposition(deposition_id, actor, for_update=True)
+        deposition = self._deposition(deposition_id, actor, for_update=True, owner_only=True)
         if deposition.draft_revision != data.expected_revision:
             raise HTTPException(409, "The draft revision changed. Reload the draft.")
         if deposition.latest_version and not data.correction_reason:
@@ -273,7 +278,7 @@ class DepositionService:
                 raise HTTPException(409, f"A linked {label} no longer exists. Remove it from the draft and save again.")
 
     def discard_draft(self, deposition_id, expected_revision, actor):
-        deposition = self._deposition(deposition_id, actor, for_update=True)
+        deposition = self._deposition(deposition_id, actor, for_update=True, owner_only=True)
         if deposition.draft is None or deposition.draft_revision != expected_revision:
             raise HTTPException(409, "The draft changed. Reload the deposition before discarding it.")
         if deposition.submitted_at is not None:

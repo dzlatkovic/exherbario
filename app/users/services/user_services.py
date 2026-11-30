@@ -5,9 +5,36 @@ import hashlib
 from hmac import compare_digest
 from secrets import token_bytes
 from app.users.repository.user_repository import UserRepository
-from app.db.database import SessionLocal
+from app.db.database import SessionLocal, lock_for_update
 from app.users.exceptions import UserInvalidPassword, UserDoesNotExist
-from app.users.models import normalize_roles
+from app.users.models import User, normalize_roles
+
+LAST_ADMINISTRATOR = "At least one active administrator must remain."
+
+
+def _change_accounts(user_id: str, change):
+    """Apply ``change(db, user)`` to one account under a write lock on every account, then commit unless it
+    removed the last active administrator. The check runs after the change, inside the lock, so two
+    administrators changing each other at the same moment cannot both pass it."""
+    def administrators(accounts):
+        return [account for account in accounts if account.is_active and account.has_role("admin")]
+
+    with SessionLocal() as db:
+        accounts = lock_for_update(db, db.query(User)).all()
+        had_administrator = bool(administrators(accounts))
+        user = next((account for account in accounts if account.user_id == user_id), None)
+        if user is None:
+            db.rollback()
+            raise UserDoesNotExist(message="User does not exist.", code=404)
+        result = change(db, user)
+        db.flush()
+        if had_administrator and not administrators(db.query(User).all()):
+            db.rollback()
+            raise ValueError(LAST_ADMINISTRATOR)
+        db.commit()
+        if result is not None:
+            db.refresh(result)
+        return result
 
 
 PASSWORD_ITERATIONS = 600_000
@@ -116,12 +143,10 @@ class UserServices:
         :return: True if the user was deleted, False if the user does not exist
         :rtype: bool
         """
-        try:
-            with SessionLocal() as db:
-                user_repository = UserRepository(db)
-                return user_repository.delete_user_by_id(user_id)
-        except Exception as error:
-            raise error
+        def delete(db, user):
+            db.delete(user)
+        _change_accounts(user_id, delete)
+        return True
 
     @staticmethod
     def update_user_is_active(user_id: str, is_active: bool):
@@ -134,14 +159,10 @@ class UserServices:
         :return: True if the user was updated, False if the user does not exist
         :rtype: bool
         """
-        with SessionLocal() as db:
-            try:
-                user_repository = UserRepository(db)
-                if not user_repository.get_user_by_id(user_id):
-                    raise UserDoesNotExist(message="User does not exist.", code=400)
-                return user_repository.update_user_is_active(user_id, is_active)
-            except Exception as error:
-                raise error
+        def set_active(_db, user):
+            user.is_active = is_active
+            return user
+        return _change_accounts(user_id, set_active)
 
     @staticmethod
     def update_user_roles(user_id: str, roles, actor_id: str):
@@ -151,19 +172,13 @@ class UserServices:
         :raises ValueError: unknown or empty roles, or the change would lock everyone out of account management
         """
         roles = normalize_roles(roles)
-        with SessionLocal() as db:
-            user_repository = UserRepository(db)
-            user = user_repository.get_user_by_id(user_id)
-            if not user:
-                raise UserDoesNotExist(message="User does not exist.", code=404)
-            if "admin" in user.granted and "admin" not in roles:
-                if user_id == actor_id:
-                    raise ValueError("You can't remove your own administrator role. Ask another administrator.")
-                others = [other for other in user_repository.get_all_users()
-                          if other.user_id != user_id and other.is_active and other.has_role("admin")]
-                if not others:
-                    raise ValueError("At least one active administrator must remain.")
-            return user_repository.update_user_roles(user_id, roles)
+
+        def set_roles(_db, user):
+            if user_id == actor_id and "admin" in user.granted and "admin" not in roles:
+                raise ValueError("You can't remove your own administrator role. Ask another administrator.")
+            user.roles = roles
+            return user
+        return _change_accounts(user_id, set_roles)
 
     @staticmethod
     def login_user(email: str, password: str):

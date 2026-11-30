@@ -2,7 +2,7 @@
 
 import pytest
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm.exc import UnmappedInstanceError
+from app.users.exceptions import UserDoesNotExist
 
 from app.tests import TestClass
 from app.users.services import UserServices
@@ -107,7 +107,7 @@ class TestUserRepo(TestClass):
         """
         UserServices.create_user("Michael", "Scott", "michael@gmail.com",
                                  "password")
-        with pytest.raises(UnmappedInstanceError):
+        with pytest.raises(UserDoesNotExist):
             UserServices.delete_user_by_id("invalid id")
 
     def test_update_user_is_active(self):

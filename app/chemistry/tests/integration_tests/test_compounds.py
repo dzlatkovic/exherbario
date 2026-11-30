@@ -113,7 +113,9 @@ class TestCompounds(TestClass):
             "feature": "α-Pinene", "old_cid": 6654, "new_cid": 82227, "reason": "Chiral column confirms (+)",
             "corrected_at": None}
         unidentified = f"{BASE}/profiles/{profile_id}/measurements/Limonene/compound"
-        assert client.put(unidentified, headers=curator, json={"cid": None, "reason": "Co-elutes"}).status_code == 200
+        # A senior researcher may read another researcher's run but not change it.
+        assert client.put(unidentified, headers=curator, json={"cid": None, "reason": "Co-elutes"}).status_code == 404
+        assert client.put(unidentified, headers=owner, json={"cid": None, "reason": "Co-elutes"}).status_code == 200
         source = client.get(f"{BASE}/profiles/{profile_id}/source", headers=owner)
         assert source.content == CSV
         with TestingSessionLocal() as db:

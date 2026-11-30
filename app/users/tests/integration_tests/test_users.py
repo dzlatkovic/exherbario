@@ -48,6 +48,7 @@ class TestUserRoutes(TestClass):
         admin = UserServices.create_super_user("John", "Smith", "john@gmail.com", "password")
         login = {"email": admin.email, "password": "password"}
         token = client.post("/api/users/login", json=login).json()["access_token"]
+        UserServices.create_super_user("Other", "Admin", "other-admin@gmail.com", "password")  # the last one stays
         UserServices.update_user_is_active(admin.user_id, False)
 
         assert client.post("/api/users/login", json=login).status_code == 401
@@ -230,4 +231,4 @@ class TestUserRoutes(TestClass):
         second_response = client.put(url="/api/users/update/is_active",
                                      params={"user_id": user_id, "is_active": False},
                                      headers={"Authorization": f"Bearer {token}"})
-        assert second_response.status_code == 400
+        assert second_response.status_code == 404

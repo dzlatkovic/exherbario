@@ -22,6 +22,8 @@ def upgrade():
 def downgrade():
     with op.batch_alter_table("users") as batch:
         batch.add_column(sa.Column("is_superuser", sa.Boolean(), server_default=sa.false()))
-    op.execute("UPDATE users SET is_superuser = (roles LIKE '%admin%')")
+    # A superuser could do everything, so only accounts that hold every role become one again; any narrower
+    # account (an accounts-only administrator, a curator) becomes an ordinary account rather than gaining rights.
+    op.execute("UPDATE users SET is_superuser = (roles = 'researcher,curator,reviewer,admin')")
     with op.batch_alter_table("users") as batch:
         batch.drop_column("roles")

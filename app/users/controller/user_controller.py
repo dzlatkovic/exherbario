@@ -89,6 +89,10 @@ class UserController:
         try:
             UserServices.delete_user_by_id(user_id)
             return Response(content=f"User with the id: {user_id} is deleted from the database.")
+        except UserDoesNotExist as error:
+            raise HTTPException(status_code=error.code, detail=error.message) from error
+        except ValueError as error:
+            raise HTTPException(409, str(error)) from error
         except IntegrityError as error:
             raise HTTPException(409, "This account owns or recorded data, so it can't be deleted. "
                                      "Deactivate it instead.") from error
@@ -105,6 +109,8 @@ class UserController:
             return UserServices.update_user_is_active(user_id, is_active)
         except UserDoesNotExist as error:
             raise HTTPException(status_code=error.code, detail=error.message) from error
+        except ValueError as error:
+            raise HTTPException(409, str(error)) from error
         except Exception as error:
             raise HTTPException(status_code=500, detail=str(error)) from error
 

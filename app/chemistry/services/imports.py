@@ -72,9 +72,10 @@ class ImportService:
 
     def _import_for_actor(self, import_id: str, actor: User, *, draft=True) -> SpreadsheetImport:
         record = self.db.get(SpreadsheetImport, import_id)
-        if record is None or (not actor.has_role("reviewer") and record.owner_id != actor.user_id):
+        # Changing an import (draft=True) is the owner's; a senior researcher may only look at another's.
+        if record is None or (record.owner_id != actor.user_id and (draft or not actor.has_role("reviewer"))):
             raise ChemistryError(404, "Import not found.")
-        self.chemistry._study_for_actor(record.study_id, actor)
+        self.chemistry._study_for_actor(record.study_id, actor, write=draft)
         if draft and record.status != "draft":
             raise ChemistryError(409, "This import has already been confirmed.")
         return record
@@ -111,7 +112,7 @@ class ImportService:
     # Upload ---------------------------------------------------------------------------------------------------
 
     def create(self, study_id: str, source_file: BinaryIO, source_name: str | None, actor: User):
-        self.chemistry._study_for_actor(study_id, actor)
+        self.chemistry._study_for_actor(study_id, actor, write=True)
         filename = PurePosixPath((source_name or "results").replace("\\", "/")).name[:200] or "results"
         kind = filename.rsplit(".", 1)[-1].casefold() if "." in filename else ""
         if kind not in ("xlsx", "csv"):
